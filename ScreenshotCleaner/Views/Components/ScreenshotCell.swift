@@ -14,7 +14,7 @@ struct ScreenshotCell: View {
                 if let thumbnail {
                     Image(uiImage: thumbnail)
                         .resizable()
-                        .aspectFill()
+                        .scaledToFill()
                 } else {
                     Color(.systemGray5)
                 }
