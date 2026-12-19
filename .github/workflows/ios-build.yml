@@ -37,7 +37,7 @@ jobs:
             -project ScreenshotCleaner.xcodeproj \
             -scheme ScreenshotCleaner \
             -configuration Debug \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
