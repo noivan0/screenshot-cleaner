@@ -39,6 +39,7 @@ SOURCES = [
     "Views/PaywallView.swift",
     "Views/SettingsView.swift",
     "Views/Components/ScreenshotCell.swift",
+    "Views/Components/DesignSystem.swift",
     "Views/VaultView.swift",
     "Views/DuplicatesView.swift",
     "Services/VaultService.swift",

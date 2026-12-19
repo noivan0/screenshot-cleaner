@@ -23,6 +23,7 @@
 		64229037B6BF37648ABEFE31 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83F0169EA3D22365C3F60048 /* PaywallView.swift */; };
 		6DCC02941A5BC2738A46D90B /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE597B046599B4546D34412 /* SettingsView.swift */; };
 		1F46CB807B79B5AC60DF19F3 /* ScreenshotCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3AF86DA886FEEDBD3036782 /* ScreenshotCell.swift */; };
+		2DA27C8E6D3E90F71DE17D6F /* DesignSystem.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5245CACE277E8C8A48D4729 /* DesignSystem.swift */; };
 		F11393A3A3F2E4C927A96ADA /* VaultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE6F5FBAC5DA7BF9E887C080 /* VaultView.swift */; };
 		1B9E3E273C57C9674AD0A65F /* DuplicatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D9E99DE56BAE28F768D2FD8 /* DuplicatesView.swift */; };
 		7C68F154BE95C7A7DE21F71E /* VaultService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDBADFAE94DAB3F292BADF7D /* VaultService.swift */; };
@@ -52,6 +53,7 @@
 		83F0169EA3D22365C3F60048 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/PaywallView.swift; sourceTree = "<group>"; };
 		ABE597B046599B4546D34412 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/SettingsView.swift; sourceTree = "<group>"; };
 		C3AF86DA886FEEDBD3036782 /* ScreenshotCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/ScreenshotCell.swift; sourceTree = "<group>"; };
+		E5245CACE277E8C8A48D4729 /* DesignSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/Components/DesignSystem.swift; sourceTree = "<group>"; };
 		DE6F5FBAC5DA7BF9E887C080 /* VaultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/VaultView.swift; sourceTree = "<group>"; };
 		5D9E99DE56BAE28F768D2FD8 /* DuplicatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views/DuplicatesView.swift; sourceTree = "<group>"; };
 		DDBADFAE94DAB3F292BADF7D /* VaultService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/VaultService.swift; sourceTree = "<group>"; };
@@ -145,6 +147,7 @@
 			); name = Views; sourceTree = "<group>"; };
 		AF25E94FE9C780A02FA457BC /* Components */ = {isa = PBXGroup; children = (
 				C3AF86DA886FEEDBD3036782,
+				E5245CACE277E8C8A48D4729,
 			); name = Components; sourceTree = "<group>"; };
 		410188F9DC6E499FEC68BCF6 /* Core */ = {isa = PBXGroup; children = (
 				D5CDE767CF7F0587591F4CBD,
@@ -286,6 +289,7 @@
 				64229037B6BF37648ABEFE31 /* PaywallView.swift */,
 				6DCC02941A5BC2738A46D90B /* SettingsView.swift */,
 				1F46CB807B79B5AC60DF19F3 /* ScreenshotCell.swift */,
+				2DA27C8E6D3E90F71DE17D6F /* DesignSystem.swift */,
 				F11393A3A3F2E4C927A96ADA /* VaultView.swift */,
 				1B9E3E273C57C9674AD0A65F /* DuplicatesView.swift */,
 				7C68F154BE95C7A7DE21F71E /* VaultService.swift */,

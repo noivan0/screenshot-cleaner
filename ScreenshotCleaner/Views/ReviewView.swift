@@ -30,14 +30,20 @@ struct ReviewView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
+            VStack(spacing: DS.space4) {
                 if let item = currentItem {
                     Text(String(format: String(localized: "review.remaining_format"), remainingCount))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(DS.secondary)
+                        .monospacedDigit()
+                    ProgressView(
+                        value: Double(index),
+                        total: Double(max(items.count, 1))
+                    )
+                    .tint(DS.accent)
 
                     ZStack {
-                        Color(.systemGray6)
+                        DS.card
                         if let currentImage {
                             Image(uiImage: currentImage)
                                 .resizable()
@@ -46,7 +52,11 @@ struct ReviewView: View {
                             ProgressView()
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DS.radiusCard)
+                            .strokeBorder(DS.hairline, lineWidth: 0.5)
+                    )
                     .rotationEffect(.degrees(Double(dragOffset.width / 20)))
                     .offset(dragOffset)
                     .gesture(
@@ -65,42 +75,47 @@ struct ReviewView: View {
                     }
 
                     // 스와이프 방향 안내
-                    HStack(spacing: 24) {
-                        Label("review.swipe_delete", systemImage: "trash")
-                        Label("review.swipe_keep", systemImage: "bookmark")
+                    HStack(spacing: DS.space6) {
+                        Label("review.swipe_delete", systemImage: "arrow.left")
+                            .foregroundStyle(DS.destructive)
+                        Label("review.swipe_keep", systemImage: "arrow.right")
+                            .foregroundStyle(DS.success)
                     }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.footnote.weight(.medium))
 
-                    HStack(spacing: 16) {
-                        Button("review.delete") {
+                    HStack(spacing: DS.space3) {
+                        Button(role: .destructive) {
                             pendingDeleteIDs.append(item.id)
                             advance()
+                        } label: {
+                            Label("review.delete", systemImage: "trash")
+                                .foregroundStyle(DS.destructive)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(.red)
+                        .buttonStyle(SecondaryButtonStyle())
 
                         Button("review.skip") {
                             advance()
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SecondaryButtonStyle())
 
-                        Button("review.keep") {
+                        Button {
                             photoLibrary.markKept(item)
                             advance()
+                        } label: {
+                            Label("review.keep", systemImage: "bookmark.fill")
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PrimaryButtonStyle())
                     }
                 } else {
                     Spacer()
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.largeTitle)
-                        .foregroundStyle(.green)
+                        .font(.system(size: 52, weight: .light))
+                        .foregroundStyle(DS.success)
                     Text("review.done")
-                        .font(.headline)
+                        .font(.title3.weight(.semibold))
                     if !pendingDeleteIDs.isEmpty {
                         Text(String(format: String(localized: "review.pending_delete_format"), pendingDeleteIDs.count))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.secondary)
                     }
                     Spacer()
                 }
@@ -116,12 +131,11 @@ struct ReviewView: View {
                     } label: {
                         Text(String(format: String(localized: "review.confirm_delete_format"), pendingDeleteIDs.count))
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.red)
-                    .padding(.horizontal)
+                    .buttonStyle(PrimaryButtonStyle(tint: DS.destructive))
                 }
             }
-            .padding()
+            .padding(DS.space4)
+            .background(DS.background)
             .navigationTitle("review.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

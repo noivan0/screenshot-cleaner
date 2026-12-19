@@ -41,6 +41,7 @@ struct ContentView: View {
                 }
                 .tag(4)
         }
+        .tint(DS.accent)
         .task {
             // 권한 요청은 첫 화면의 설명과 함께 사용자가 누를 때만 한다.
             // 이미 허용된 경우에만 목록을 읽는다.

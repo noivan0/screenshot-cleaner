@@ -1,46 +1,75 @@
 import SwiftUI
 
-/// 썸네일 셀. 썸네일은 PhotoKit에서 온디바이스로 읽는다.
+/// 썸네일 셀: 이미지 + 분류·날짜 캡션.
+/// 선택은 링+체크, 보관은 북마크 배지로 색 외 신호를 병행한다.
 struct ScreenshotCell: View {
     let item: ScreenshotItem
+    let category: ScreenshotCategory?
     let isKept: Bool
     let isSelected: Bool
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
     @State private var thumbnail: UIImage?
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Group {
-                if let thumbnail {
-                    Image(uiImage: thumbnail)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    Color(.systemGray5)
+        VStack(alignment: .leading, spacing: DS.space2) {
+            ZStack(alignment: .topLeading) {
+                Group {
+                    if let thumbnail {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        DS.card
+                    }
+                }
+                .frame(minWidth: 0, maxWidth: .infinity)
+                .aspectRatio(0.62, contentMode: .fit)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: DS.radiusThumb))
+                .dsThumbBorder(selected: isSelected)
+
+                if isKept {
+                    Image(systemName: "bookmark.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
+                        .background(DS.success)
+                        .clipShape(Circle())
+                        .padding(DS.space2)
+                        .accessibilityLabel(Text("library.filter.kept"))
+                }
+
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 24, height: 24)
+                        .background(DS.accentFill)
+                        .clipShape(Circle())
+                        .padding(DS.space2)
+                        .frame(maxWidth: .infinity, alignment: .topTrailing)
                 }
             }
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-            .aspectRatio(9 / 16, contentMode: .fit)
-            .clipped()
 
-            if isKept {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.white, .green)
-                    .padding(4)
+            VStack(alignment: .leading, spacing: 2) {
+                if let category, category != .all {
+                    Text(LocalizedStringKey(category.titleKey))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(DS.ink)
+                        .lineLimit(1)
+                }
+                Text(item.shortDateString)
+                    .font(.caption)
+                    .foregroundStyle(DS.secondary)
+                    .lineLimit(1)
             }
-            if isSelected {
-                Color.accentColor.opacity(0.35)
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .padding(4)
-            }
+            .padding(.horizontal, 2)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        .task {
+        .contentShape(Rectangle())
+        .task(id: item.id) {
             thumbnail = await photoLibrary.thumbnail(
                 for: item,
-                size: CGSize(width: 300, height: 533)
+                size: CGSize(width: 360, height: 580)
             )
         }
     }

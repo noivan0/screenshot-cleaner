@@ -27,10 +27,15 @@ struct LibraryView: View {
     @State private var deleteFailed = false
 
     private let columns = [
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4),
+        GridItem(.flexible(), spacing: DS.space2),
+        GridItem(.flexible(), spacing: DS.space2),
+        GridItem(.flexible(), spacing: DS.space2),
     ]
+
+    private var hasAccess: Bool {
+        photoLibrary.authorization == .authorized
+            || photoLibrary.authorization == .limited
+    }
 
     private var filteredItems: [ScreenshotItem] {
         photoLibrary.screenshots.filter { item in
@@ -55,175 +60,58 @@ struct LibraryView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // 용량 요약
-                HStack {
-                    Text(photoLibrary.storageSummary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    if photoLibrary.isMeasuringSize {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-
-                // 분류 필터
-                Picker("library.filter", selection: $filter) {
-                    ForEach(ReviewFilter.allCases, id: \.self) { value in
-                        Text(LocalizedStringKey(value.titleKey)).tag(value)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-
-                // 목적별 카테고리 (OCR 색인된 것만 분류됨)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(ScreenshotCategory.allCases) { value in
-                            Button {
-                                category = value
-                            } label: {
-                                Text(LocalizedStringKey(value.titleKey))
-                                    .font(.subheadline)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 6)
-                                    .background(
-                                        category == value
-                                            ? Color.accentColor
-                                            : Color(.systemGray5)
-                                    )
-                                    .foregroundStyle(
-                                        category == value ? .white : .primary
-                                    )
-                                    .clipShape(Capsule())
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
-                }
-
-                if photoLibrary.authorization == .limited {
-                    HStack(spacing: 8) {
-                        Text("library.limited_note")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Button("library.limited_change") {
-                            presentLimitedLibraryPicker()
-                        }
-                        .font(.footnote)
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 4)
-                }
-
-                if photoLibrary.authorization != .authorized &&
-                    photoLibrary.authorization != .limited {
-                    // 권한 없음 안내
-                    VStack(spacing: 12) {
-                        Image(systemName: "photo.on.rectangle.angled")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
-                        Text("library.no_permission")
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.secondary)
-                        if photoLibrary.authorization == .denied ||
-                            photoLibrary.authorization == .restricted {
-                            // 거부 뒤에는 시스템 프롬프트가 다시 뜨지 않는다.
-                            Button("library.open_settings") {
-                                if let url = URL(string: UIApplication.openSettingsURLString) {
-                                    UIApplication.shared.open(url)
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
-                        } else {
-                            Button("library.grant_permission") {
-                                Task { await photoLibrary.requestAuthorization() }
-                            }
-                            .buttonStyle(.borderedProminent)
-                        }
-                    }
-                    .padding()
-                    Spacer()
-                } else if filteredItems.isEmpty {
-                    VStack(spacing: 12) {
-                        Image(systemName: "checkmark.circle")
-                            .font(.largeTitle)
-                            .foregroundStyle(.secondary)
-                        Text(LocalizedStringKey(
-                            photoLibrary.screenshots.isEmpty
-                                ? "library.empty" : "library.empty_filtered"
-                        ))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
-                    }
-                    .padding()
-                    Spacer()
+            Group {
+                if !hasAccess {
+                    permissionState
                 } else {
-                    ScrollView {
-                        LazyVGrid(columns: columns, spacing: 4) {
-                            ForEach(filteredItems) { item in
-                                ScreenshotCell(
-                                    item: item,
-                                    isKept: photoLibrary.isKept(item),
-                                    isSelected: selectedIDs.contains(item.id)
-                                )
-                                .onTapGesture {
-                                    if isSelecting {
-                                        toggleSelection(item)
-                                    } else {
-                                        detailItem = item
-                                    }
-                                }
-                                .contextMenu {
-                                    Button("action.keep") {
-                                        photoLibrary.markKept(item)
-                                    }
-                                    Button("action.unkeep") {
-                                        photoLibrary.unmarkKept(item)
-                                    }
-                                    Button("action.delete", role: .destructive) {
-                                        selectedIDs = [item.id]
-                                        requestDeleteConfirm()
-                                    }
-                                }
-                            }
+                    VStack(spacing: 0) {
+                        summaryRow
+                        filterBar
+                        categoryBar
+                        if photoLibrary.authorization == .limited {
+                            limitedNote
                         }
-                        .padding(.horizontal, 4)
+                        gridOrEmpty
                     }
                 }
             }
+            .background(DS.background)
             .navigationTitle("library.title")
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        isSelecting.toggle()
-                        if !isSelecting { selectedIDs.removeAll() }
-                    } label: {
-                        Text(LocalizedStringKey(isSelecting ? "action.done" : "action.select"))
+                if hasAccess {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            isSelecting.toggle()
+                            if !isSelecting { selectedIDs.removeAll() }
+                        } label: {
+                            Text(LocalizedStringKey(
+                                isSelecting ? "action.done" : "action.select"
+                            ))
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        if isSelecting {
+                            Button(role: .destructive) {
+                                requestDeleteConfirm()
+                            } label: {
+                                Text(String(
+                                    format: String(localized: "action.delete_count_format"),
+                                    selectedIDs.count
+                                ))
+                            }
+                            .disabled(selectedIDs.isEmpty)
+                        } else {
+                            Button("library.review") {
+                                showingReview = true
+                            }
+                            .disabled(unreviewedItems.isEmpty)
+                        }
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    if isSelecting {
-                        Button {
-                            requestDeleteConfirm()
-                        } label: {
-                            Text(String(format: String(localized: "action.delete_count_format"), selectedIDs.count))
-                        }
-                        .disabled(selectedIDs.isEmpty)
-                    } else {
-                        Button("library.review") {
-                            showingReview = true
-                        }
-                        .disabled(unreviewedItems.isEmpty)
-                    }
+            }
+            .safeAreaInset(edge: .bottom) {
+                if isSelecting && !selectedIDs.isEmpty {
+                    selectionBar
                 }
             }
             .alert("delete.confirm_title", isPresented: $showingDeleteConfirm) {
@@ -234,7 +122,10 @@ struct LibraryView: View {
                     selectedIDs.removeAll()
                 }
             } message: {
-                Text(String(format: String(localized: "delete.confirm_message_format"), selectedIDs.count))
+                Text(String(
+                    format: String(localized: "delete.confirm_message_format"),
+                    selectedIDs.count
+                ))
             }
             .alert("delete.failed", isPresented: $deleteFailed) {
                 Button("action.ok", role: .cancel) {}
@@ -248,8 +139,185 @@ struct LibraryView: View {
             .refreshable {
                 await photoLibrary.loadScreenshots()
             }
+            #if DEBUG
+            .task {
+                if DemoSeed.isEnabled && DemoSeed.showsReview {
+                    showingReview = true
+                }
+            }
+            #endif
         }
     }
+
+    // MARK: - 머리말·필터
+
+    private var summaryRow: some View {
+        HStack(spacing: DS.space2) {
+            Text(photoLibrary.storageSummary)
+                .font(.subheadline)
+                .foregroundStyle(DS.secondary)
+                .monospacedDigit()
+            if photoLibrary.isMeasuringSize {
+                ProgressView()
+                    .controlSize(.small)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, DS.space4)
+        .padding(.top, DS.space2)
+        .padding(.bottom, DS.space3)
+    }
+
+    private var filterBar: some View {
+        Picker("library.filter", selection: $filter) {
+            ForEach(ReviewFilter.allCases, id: \.self) { value in
+                Text(LocalizedStringKey(value.titleKey)).tag(value)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, DS.space4)
+    }
+
+    private var categoryBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DS.space2) {
+                ForEach(ScreenshotCategory.allCases) { value in
+                    DSChip(
+                        titleKey: value.titleKey,
+                        isSelected: category == value
+                    ) {
+                        category = value
+                    }
+                }
+            }
+            .padding(.horizontal, DS.space4)
+            .padding(.vertical, DS.space3)
+        }
+    }
+
+    private var limitedNote: some View {
+        HStack(spacing: DS.space3) {
+            Image(systemName: "info.circle")
+                .foregroundStyle(DS.accent)
+            Text("library.limited_note")
+                .font(.footnote)
+                .foregroundStyle(DS.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("library.limited_change") {
+                presentLimitedLibraryPicker()
+            }
+            .font(.footnote.weight(.semibold))
+        }
+        .padding(DS.space3)
+        .dsCard()
+        .padding(.horizontal, DS.space4)
+        .padding(.bottom, DS.space3)
+    }
+
+    // MARK: - 그리드·빈 상태
+
+    @ViewBuilder
+    private var gridOrEmpty: some View {
+        if filteredItems.isEmpty {
+            DSEmptyState(
+                systemImage: "checkmark.circle",
+                titleKey: photoLibrary.screenshots.isEmpty
+                    ? "library.empty" : "library.empty_filtered",
+                messageKey: "search.hint"
+            )
+            .frame(maxHeight: .infinity)
+        } else {
+            ScrollView {
+                LazyVGrid(columns: columns, spacing: DS.space4) {
+                    ForEach(filteredItems) { item in
+                        ScreenshotCell(
+                            item: item,
+                            category: ocrService.category(for: item),
+                            isKept: photoLibrary.isKept(item),
+                            isSelected: selectedIDs.contains(item.id)
+                        )
+                        .onTapGesture {
+                            if isSelecting {
+                                toggleSelection(item)
+                            } else {
+                                detailItem = item
+                            }
+                        }
+                        .contextMenu {
+                            Button("action.keep") {
+                                photoLibrary.markKept(item)
+                            }
+                            Button("action.unkeep") {
+                                photoLibrary.unmarkKept(item)
+                            }
+                            Button("action.delete", role: .destructive) {
+                                selectedIDs = [item.id]
+                                requestDeleteConfirm()
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, DS.space4)
+                .padding(.bottom, DS.space6)
+            }
+        }
+    }
+
+    private var permissionState: some View {
+        Group {
+            if photoLibrary.authorization == .denied
+                || photoLibrary.authorization == .restricted {
+                DSEmptyState(
+                    systemImage: "photo.on.rectangle.angled",
+                    titleKey: "library.title",
+                    messageKey: "library.no_permission",
+                    actionTitleKey: "library.open_settings"
+                ) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            } else {
+                DSEmptyState(
+                    systemImage: "photo.on.rectangle.angled",
+                    titleKey: "library.title",
+                    messageKey: "library.no_permission",
+                    actionTitleKey: "library.grant_permission"
+                ) {
+                    Task { await photoLibrary.requestAuthorization() }
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private var selectionBar: some View {
+        HStack(spacing: DS.space3) {
+            Text(String(
+                format: String(localized: "library.selected_format"),
+                selectedIDs.count
+            ))
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            Spacer()
+            Button(role: .destructive) {
+                requestDeleteConfirm()
+            } label: {
+                Label("action.delete", systemImage: "trash")
+                    .font(.headline)
+                    .padding(.horizontal, DS.space4)
+                    .frame(height: 44)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(DS.destructive)
+        }
+        .padding(.horizontal, DS.space4)
+        .padding(.vertical, DS.space3)
+        .background(.bar)
+    }
+
+    // MARK: - 동작
 
     /// 제한된 접근에서 선택한 사진을 다시 고르는 시스템 화면.
     private func presentLimitedLibraryPicker() {

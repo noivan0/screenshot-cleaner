@@ -17,16 +17,26 @@ struct DuplicatesView: View {
     @State private var showingQuotaAlert = false
     @State private var deleteFailed = false
 
+    private var hasAccess: Bool {
+        photoLibrary.authorization == .authorized
+            || photoLibrary.authorization == .limited
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                header
+                if hasAccess {
+                    header
+                }
                 content
+            }
+            .background(DS.background)
+            .navigationTitle("duplicates.title")
+            .safeAreaInset(edge: .bottom) {
                 if !selectedIDs.isEmpty {
                     reviewBar
                 }
             }
-            .navigationTitle("duplicates.title")
             .alert("duplicates.confirm_title", isPresented: $showingDeleteConfirm) {
                 Button("action.delete", role: .destructive) {
                     Task { await deleteSelected() }
@@ -72,125 +82,139 @@ struct DuplicatesView: View {
         }
     }
 
-    // MARK: - 머리말·상태
+    private var scanTitleKey: String {
+        engine.phase == .done ? "duplicates.rescan" : "duplicates.scan"
+    }
+
+    // MARK: - 머리말·요약
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if engine.phase != .done {
+        VStack(alignment: .leading, spacing: DS.space4) {
+            if engine.phase == .done {
+                summaryCard
+            } else {
                 Text("duplicates.subtitle")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if engine.phase == .scanning {
-                ProgressView(value: engine.progress)
-                Text(String(
-                    format: String(localized: "duplicates.scanning_format"),
-                    engine.scannedCount,
-                    engine.totalCount
-                ))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                Button("action.cancel", role: .cancel) {
-                    engine.cancelScan()
-                }
-                .buttonStyle(.bordered)
-            } else {
-                HStack(spacing: 12) {
-                    Button(LocalizedStringKey(engine.phase == .done ? "duplicates.rescan" : "duplicates.scan")) {
-                        engine.scan()
+                VStack(alignment: .leading, spacing: DS.space2) {
+                    ProgressView(value: engine.progress)
+                        .tint(DS.accent)
+                    HStack {
+                        Text(String(
+                            format: String(localized: "duplicates.scanning_format"),
+                            engine.scannedCount,
+                            engine.totalCount
+                        ))
+                        .font(.footnote)
+                        .foregroundStyle(DS.secondary)
+                        .monospacedDigit()
+                        Spacer()
+                        Button("action.cancel", role: .cancel) {
+                            engine.cancelScan()
+                        }
+                        .font(.footnote.weight(.semibold))
                     }
-                    .buttonStyle(.borderedProminent)
+                }
+            } else {
+                HStack(spacing: DS.space3) {
+                    Button {
+                        engine.scan()
+                    } label: {
+                        Label(
+                            LocalizedStringKey(scanTitleKey),
+                            systemImage: "square.stack.3d.up"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, DS.space4)
+                        .frame(height: 40)
+                        .background(DS.accentFill)
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
 
                     if engine.phase == .done && !engine.groups.isEmpty {
                         Button("duplicates.select_suggested") {
                             selectedIDs = engine.suggestedDeletionIDs
                         }
-                        .buttonStyle(.bordered)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(DS.accent)
+                        .padding(.horizontal, DS.space4)
+                        .frame(height: 40)
+                        .background(DS.accentTint)
+                        .clipShape(Capsule())
+                        .buttonStyle(.plain)
                     }
+                    Spacer(minLength: 0)
                 }
             }
 
-            if engine.phase == .done {
-                Text(summaryText)
-                    .font(.subheadline)
-                    .fixedSize(horizontal: false, vertical: true)
-                if engine.skippedCount > 0 {
-                    Text(String(
-                        format: String(localized: "duplicates.skipped_format"),
-                        engine.skippedCount
-                    ))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
+            if engine.phase == .done && engine.skippedCount > 0 {
+                Text(String(
+                    format: String(localized: "duplicates.skipped_format"),
+                    engine.skippedCount
+                ))
+                .font(.footnote)
+                .foregroundStyle(DS.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
+        .padding(.horizontal, DS.space4)
+        .padding(.top, DS.space2)
+        .padding(.bottom, DS.space4)
     }
 
-    private var summaryText: String {
-        let groupsText = String(
-            format: String(localized: "duplicates.groups_format"),
-            engine.groups.count
-        )
-        let bytesText = String(
-            format: String(localized: "duplicates.reclaimable_format"),
-            ByteCountFormatter.string(
-                fromByteCount: engine.totalReclaimableBytes,
-                countStyle: .file
-            )
-        )
-        return "\(groupsText) · \(bytesText)"
+    private var summaryCard: some View {
+        HStack(spacing: DS.space4) {
+            VStack(alignment: .leading, spacing: DS.space1) {
+                Text("duplicates.free_up_to")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(DS.secondary)
+                Text(ByteCountFormatter.string(
+                    fromByteCount: engine.totalReclaimableBytes,
+                    countStyle: .file
+                ))
+                .font(.title.weight(.bold))
+                .monospacedDigit()
+                Text(String(
+                    format: String(localized: "duplicates.groups_format"),
+                    engine.groups.count
+                ))
+                .font(.footnote)
+                .foregroundStyle(DS.secondary)
+            }
+            Spacer()
+            Image(systemName: "square.stack.3d.up.fill")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(DS.accent)
+                .frame(width: 56, height: 56)
+                .background(DS.accentTint)
+                .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
+        }
+        .padding(DS.space4)
+        .dsCard()
     }
 
     // MARK: - 목록
 
     @ViewBuilder
     private var content: some View {
-        if photoLibrary.authorization != .authorized
-            && photoLibrary.authorization != .limited {
-            // 권한이 없으면 "정리할 사진 없음"으로 오인시키지 않는다.
-            Spacer()
-            Image(systemName: "photo.on.rectangle.angled")
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
-            Text("duplicates.no_permission")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal)
-                .padding(.top, 8)
-            if photoLibrary.authorization == .denied
-                || photoLibrary.authorization == .restricted {
-                Button("library.open_settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.top, 8)
-            } else {
-                Button("library.grant_permission") {
-                    Task { await photoLibrary.requestAuthorization() }
-                }
-                .buttonStyle(.borderedProminent)
-                .padding(.top, 8)
-            }
-            Spacer()
-        } else if engine.phase == .done && engine.groups.isEmpty && engine.largeFiles.isEmpty {
-            Spacer()
-            Image(systemName: "checkmark.circle.fill")
-                .font(.largeTitle)
-                .foregroundStyle(.green)
-            Text("duplicates.empty_title")
-                .font(.headline)
-                .padding(.top, 8)
-            Text("duplicates.empty_body")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
+        if !hasAccess {
+            permissionState
+        } else if engine.phase == .done
+            && engine.groups.isEmpty && engine.largeFiles.isEmpty {
+            DSEmptyState(
+                systemImage: "checkmark.circle.fill",
+                titleKey: "duplicates.empty_title",
+                messageKey: "duplicates.empty_body"
+            )
+            .frame(maxHeight: .infinity)
+        } else if engine.phase != .done {
             Spacer()
         } else {
             List {
@@ -198,6 +222,10 @@ struct DuplicatesView: View {
                     Section("duplicates.similar_section") {
                         ForEach(engine.groups) { group in
                             groupRow(group)
+                                .listRowInsets(EdgeInsets(
+                                    top: DS.space3, leading: DS.space4,
+                                    bottom: DS.space3, trailing: DS.space4
+                                ))
                         }
                     }
                 }
@@ -214,28 +242,57 @@ struct DuplicatesView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
         }
     }
 
+    private var permissionState: some View {
+        Group {
+            if photoLibrary.authorization == .denied
+                || photoLibrary.authorization == .restricted {
+                DSEmptyState(
+                    systemImage: "photo.on.rectangle.angled",
+                    titleKey: "duplicates.title",
+                    messageKey: "duplicates.no_permission",
+                    actionTitleKey: "library.open_settings"
+                ) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            } else {
+                DSEmptyState(
+                    systemImage: "photo.on.rectangle.angled",
+                    titleKey: "duplicates.title",
+                    messageKey: "duplicates.no_permission",
+                    actionTitleKey: "library.grant_permission"
+                ) {
+                    Task { await photoLibrary.requestAuthorization() }
+                }
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
     private func groupRow(_ group: DuplicateEngine.SimilarGroup) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DS.space3) {
             HStack {
                 Text(String(
                     format: String(localized: "duplicates.group_count_format"),
                     group.items.count
                 ))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.semibold))
                 Spacer()
                 Text(ByteCountFormatter.string(
                     fromByteCount: group.reclaimableBytes,
                     countStyle: .file
                 ))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.secondary)
+                .monospacedDigit()
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(alignment: .top, spacing: DS.space2) {
                     ForEach(group.items) { item in
                         candidateCell(item, isKeeper: item.id == group.keeperID)
                     }
@@ -243,7 +300,6 @@ struct DuplicatesView: View {
                 .padding(.vertical, 2)
             }
         }
-        .padding(.vertical, 4)
     }
 
     private func candidateCell(
@@ -254,38 +310,50 @@ struct DuplicatesView: View {
         return Button {
             toggle(item.id)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: DS.space2) {
                 ZStack(alignment: .topTrailing) {
                     AssetThumbnail(candidate: item)
-                        .frame(width: 72, height: 96)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .frame(width: 84, height: 112)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: DS.radiusThumb))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: DS.radiusThumb)
+                                .strokeBorder(
+                                    isSelected ? DS.destructive : DS.hairline,
+                                    lineWidth: isSelected ? 2.5 : 0.5
+                                )
+                        )
                     if isSelected {
-                        Color.red.opacity(0.35)
-                            .frame(width: 72, height: 96)
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                        Image(systemName: "trash.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(.white, .red)
-                            .padding(4)
+                        Image(systemName: "trash.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(DS.destructive)
+                            .clipShape(Circle())
+                            .padding(DS.space2)
                     }
                 }
                 if isKeeper {
                     Label("duplicates.keeper_badge", systemImage: "checkmark.circle.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.green)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(DS.success)
+                        .lineLimit(1)
                 } else if item.isFavorite {
                     Label("duplicates.favorite_badge", systemImage: "heart.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.pink)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(DS.destructive)
+                        .lineLimit(1)
                 } else {
                     Text(ByteCountFormatter.string(
                         fromByteCount: item.byteSize,
                         countStyle: .file
                     ))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(DS.secondary)
+                    .monospacedDigit()
                 }
             }
+            .frame(width: 92)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(isKeeper
@@ -297,33 +365,44 @@ struct DuplicatesView: View {
         Button {
             toggle(item.id)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: DS.space3) {
                 AssetThumbnail(candidate: item)
-                    .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                    .frame(width: 52, height: 52)
+                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .strokeBorder(DS.hairline, lineWidth: 0.5)
+                    )
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ByteCountFormatter.string(
                         fromByteCount: item.byteSize,
                         countStyle: .file
                     ))
-                    .foregroundStyle(.primary)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(DS.ink)
+                    .monospacedDigit()
                     if let date = item.creationDate {
                         Text(date, style: .date)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.secondary)
                     }
                 }
                 Spacer()
                 if item.isFavorite {
                     Image(systemName: "heart.fill")
-                        .foregroundStyle(.pink)
+                        .foregroundStyle(DS.destructive)
                 }
                 Image(systemName: selectedIDs.contains(item.id)
                     ? "checkmark.circle.fill"
                     : "circle")
                     .font(.title3)
-                    .foregroundStyle(selectedIDs.contains(item.id) ? .red : .secondary)
+                    .foregroundStyle(
+                        selectedIDs.contains(item.id)
+                            ? DS.destructive : DS.secondary
+                    )
             }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -342,9 +421,8 @@ struct DuplicatesView: View {
         return total
     }
 
-    /// 큰 글자에서도 버튼이 찌그러지지 않게 정보와 버튼을 두 줄로 쌓는다.
     private var reviewBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: DS.space3) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(
                     format: String(localized: "duplicates.selected_format"),
@@ -354,23 +432,33 @@ struct DuplicatesView: View {
                         countStyle: .file
                     )
                 ))
-                .font(.subheadline)
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
                 if !store.isPro {
                     Text(String(
                         format: String(localized: "duplicates.quota_remaining_format"),
                         UsageLimits.deletionsRemainingThisMonth
                     ))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(DS.secondary)
                 }
             }
-            HStack(spacing: 12) {
+            HStack(spacing: DS.space3) {
                 Button("duplicates.clear_selection") {
                     selectedIDs.removeAll()
                 }
-                .buttonStyle(.bordered)
-                Spacer()
-                Button("duplicates.review_delete") {
+                .font(.headline)
+                .foregroundStyle(DS.ink)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(DS.card)
+                .clipShape(RoundedRectangle(cornerRadius: DS.radiusButton))
+                .overlay(
+                    RoundedRectangle(cornerRadius: DS.radiusButton)
+                        .strokeBorder(DS.hairline, lineWidth: 0.5)
+                )
+                .buttonStyle(.plain)
+
+                Button {
                     if PureLogic.canDelete(
                         count: selectedIDs.count,
                         usedThisMonth: UsageLimits.deletionsUsedThisMonth,
@@ -380,12 +468,15 @@ struct DuplicatesView: View {
                     } else {
                         showingQuotaAlert = true
                     }
+                } label: {
+                    Label("duplicates.review_delete", systemImage: "trash")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
+                .buttonStyle(PrimaryButtonStyle(tint: DS.destructive))
             }
         }
-        .padding()
+        .padding(.horizontal, DS.space4)
+        .padding(.top, DS.space3)
+        .padding(.bottom, DS.space2)
         .background(.bar)
     }
 
@@ -440,17 +531,16 @@ private struct AssetThumbnail: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                Color(.systemGray5)
+                DS.background
             }
         }
-        .clipped()
         .task(id: candidate.id) {
             if let data = candidate.demoImageData {
                 thumbnail = UIImage(data: data)
             } else {
                 thumbnail = await photoLibrary.thumbnail(
                     for: candidate.screenshotItem,
-                    size: CGSize(width: 216, height: 288)
+                    size: CGSize(width: 252, height: 336)
                 )
             }
         }

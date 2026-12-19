@@ -58,6 +58,23 @@ for name in ("Info.plist", "PrivacyInfo.xcprivacy"):
     with open(SRC / "Resources" / name, "rb") as f:
         plistlib.load(f)
 check("Info.plist + PrivacyInfo.xcprivacy parse", True)
+info_plist = plistlib.load(open(SRC / "Resources/Info.plist", "rb"))
+check("Info.plist UILaunchScreen present (no letterbox compat mode)",
+      isinstance(info_plist.get("UILaunchScreen"), dict)
+      and info_plist["UILaunchScreen"].get("UIColorName") == "LaunchBackground",
+      str(info_plist.get("UILaunchScreen")))
+check("LaunchBackground colorset exists",
+      (SRC / "Resources/Assets.xcassets/LaunchBackground.colorset/Contents.json").exists())
+accent = json.loads((SRC / "Resources/Assets.xcassets/AccentColor.colorset/Contents.json").read_text())
+check("AccentColor is #C2410C (contrast 5.18:1, not #FF7A00)",
+      accent["colors"][0]["color"]["components"]["red"] == "0.761",
+      str(accent["colors"][0]["color"]["components"]))
+demo_assets = sorted((APP / "DemoSeedAssets").glob("*.jpg"))
+check("DemoSeedAssets present (capture-only, not in bundle)",
+      len(demo_assets) >= 12, f"{len(demo_assets)} jpgs")
+check("DemoSeedAssets not referenced by pbxproj",
+      "DemoSeedAssets" not in (APP / "ScreenshotCleaner.xcodeproj/project.pbxproj").read_text())
+
 privacy = plistlib.load(open(SRC / "Resources/PrivacyInfo.xcprivacy", "rb"))
 check("privacy: no collected data types",
       privacy["NSPrivacyCollectedDataTypes"] == [] and privacy["NSPrivacyTracking"] is False)
@@ -89,7 +106,11 @@ check("screenshots.yml: dispatch-only + simctl capture + artifact",
       and "workflow_dispatch" in shots.get("on", shots.get(True, {}))
       and "simctl io" in shots_text and "screenshot" in shots_text
       and "upload-artifact" in shots_text
-      and "-SievlyDemoSeed" in shots_text)
+      and "-SievlyDemoSeed" in shots_text
+      and "iPhone 16 Plus" in shots_text
+      and "status_bar" in shots_text
+      and "1290" in shots_text
+      and "DemoSeedAssets" in shots_text)
 
 # 4. pbxproj
 pbx = (APP / "ScreenshotCleaner.xcodeproj/project.pbxproj").read_text()

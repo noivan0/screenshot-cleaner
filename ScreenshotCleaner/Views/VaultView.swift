@@ -22,9 +22,9 @@ struct VaultView: View {
     @State private var errorMessage: String?
 
     private let columns = [
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4),
-        GridItem(.flexible(), spacing: 4),
+        GridItem(.flexible(), spacing: DS.space2),
+        GridItem(.flexible(), spacing: DS.space2),
+        GridItem(.flexible(), spacing: DS.space2),
     ]
 
     var body: some View {
@@ -36,6 +36,7 @@ struct VaultView: View {
                     lockedContent
                 }
             }
+            .background(DS.background)
             .navigationTitle("vault.title")
             .toolbar {
                 if vault.isUnlocked {
@@ -112,42 +113,58 @@ struct VaultView: View {
     // MARK: - 잠긴 화면
 
     private var lockedContent: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Image(systemName: "lock.shield.fill")
-                .font(.largeTitle)
-                .foregroundStyle(.secondary)
-            Text("vault.locked_title")
-                .font(.headline)
-            Text("vault.locked_body")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-            Button("vault.unlock") {
-                Task { await unlock() }
+        ScrollView {
+            VStack(spacing: DS.space4) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(DS.accent)
+                    .frame(width: 88, height: 88)
+                    .background(DS.accentTint)
+                    .clipShape(Circle())
+                    .padding(.top, DS.space8)
+                Text("vault.locked_title")
+                    .font(.title3.weight(.semibold))
+                Text("vault.locked_body")
+                    .font(.subheadline)
+                    .foregroundStyle(DS.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    Task { await unlock() }
+                } label: {
+                    Label("vault.unlock", systemImage: "faceid")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .padding(.top, DS.space2)
+                Text("vault.recovery_note")
+                    .font(.footnote)
+                    .foregroundStyle(DS.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.borderedProminent)
-            Text("vault.recovery_note")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-            Spacer()
+            .padding(.horizontal, DS.space6)
+            .padding(.bottom, DS.space8)
+            .frame(maxWidth: .infinity)
         }
-        .padding()
     }
 
     // MARK: - 열린 화면
 
     private var unlockedContent: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(countText)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            HStack(spacing: DS.space3) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(countText)
+                        .font(.subheadline.weight(.semibold))
+                        .monospacedDigit()
+                    if !store.isPro {
+                        Text("vault.free_limit_note")
+                            .font(.caption)
+                            .foregroundStyle(DS.secondary)
+                    }
+                }
                 Spacer()
-                Button("vault.add", systemImage: "plus") {
+                Button {
                     if PureLogic.canAddToVault(
                         currentCount: vault.items.count,
                         isPro: store.isPro
@@ -156,43 +173,54 @@ struct VaultView: View {
                     } else {
                         showingLimitAlert = true
                     }
+                } label: {
+                    Label("vault.add", systemImage: "plus")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, DS.space4)
+                        .frame(height: 40)
+                        .background(DS.accentFill)
+                        .clipShape(Capsule())
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.plain)
             }
-            .padding()
+            .padding(.horizontal, DS.space4)
+            .padding(.top, DS.space2)
+            .padding(.bottom, DS.space4)
 
             if vault.items.isEmpty {
-                Spacer()
-                Image(systemName: "tray")
-                    .font(.largeTitle)
-                    .foregroundStyle(.secondary)
-                Text("vault.empty_title")
-                    .font(.headline)
-                    .padding(.top, 8)
-                Text("vault.empty_body")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
-                Spacer()
+                DSEmptyState(
+                    systemImage: "lock.shield",
+                    titleKey: "vault.empty_title",
+                    messageKey: "vault.empty_body"
+                )
+                .frame(maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVGrid(columns: columns, spacing: 4) {
+                    LazyVGrid(columns: columns, spacing: DS.space2) {
                         ForEach(vault.items) { item in
                             VaultCell(item: item, vault: vault)
-                                .aspectRatio(1, contentMode: .fit)
+                                .aspectRatio(0.78, contentMode: .fit)
                                 .onTapGesture { selectedItem = item }
                         }
                     }
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, DS.space4)
+
+                    HStack(alignment: .top, spacing: DS.space3) {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(DS.accent)
+                        Text("vault.backup_note")
+                            .font(.footnote)
+                            .foregroundStyle(DS.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(DS.space3)
+                    .dsCard()
+                    .padding(.horizontal, DS.space4)
+                    .padding(.vertical, DS.space4)
                 }
             }
-
-            Text("vault.backup_note")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding()
         }
     }
 
@@ -313,7 +341,7 @@ private struct VaultCell: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                Color(.systemGray5)
+                DS.card
                     .overlay {
                         Image(systemName: "lock.fill")
                             .foregroundStyle(.secondary)
@@ -321,7 +349,11 @@ private struct VaultCell: View {
             }
         }
         .clipped()
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: DS.radiusThumb))
+        .overlay(
+            RoundedRectangle(cornerRadius: DS.radiusThumb)
+                .strokeBorder(DS.hairline, lineWidth: 0.5)
+        )
         .task(id: item.id) {
             image = await vault.thumbnailImage(for: item)
         }
@@ -341,9 +373,9 @@ private struct VaultDetailView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
+            VStack(spacing: DS.space4) {
                 ZStack {
-                    Color(.systemGray6)
+                    DS.background
                     if let image {
                         Image(uiImage: image)
                             .resizable()
@@ -352,18 +384,27 @@ private struct VaultDetailView: View {
                         ProgressView()
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
+                .overlay(
+                    RoundedRectangle(cornerRadius: DS.radiusCard)
+                        .strokeBorder(DS.hairline, lineWidth: 0.5)
+                )
 
-                HStack(spacing: 16) {
-                    Button("vault.export", systemImage: "square.and.arrow.up") {
+                HStack(spacing: DS.space3) {
+                    Button {
                         prepareExport()
+                    } label: {
+                        Label("vault.export", systemImage: "square.and.arrow.up")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PrimaryButtonStyle())
 
-                    Button("vault.delete_copy", systemImage: "trash", role: .destructive) {
+                    Button(role: .destructive) {
                         showingDeleteConfirm = true
+                    } label: {
+                        Label("vault.delete_copy", systemImage: "trash")
+                            .foregroundStyle(DS.destructive)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SecondaryButtonStyle())
                 }
 
                 Text(String(
@@ -374,9 +415,10 @@ private struct VaultDetailView: View {
                     )
                 ))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(DS.secondary)
             }
-            .padding()
+            .padding(DS.space4)
+            .background(DS.background)
             .navigationTitle("vault.detail_title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

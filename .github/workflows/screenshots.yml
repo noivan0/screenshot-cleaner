@@ -2,9 +2,12 @@
 # simctl io screenshot으로 탭별 화면을 찍어 아티팩트로 올린다.
 #
 # 수동 실행(workflow_dispatch) 전용. main 푸시마다 돌리지 않는다.
-# 캡처 파일은 아티팩트 "sievly-screenshots"로 내려받을 수 있다.
-# 데모 시드는 #if DEBUG + 실행 인자 -SievlyDemoSeed일 때만 동작하므로
-# 릴리스 빌드에는 영향이 없다.
+# 캡처 규격 고정 (2026-12-19 재작업):
+# - 기기: 1290×2796 (iPhone 16 Plus / 15 Pro Max / 14 Pro Max / 15 Plus / 16 Pro Max 아님)
+#   이름 정렬로 뽑으면 iPhone Air(1260×2736)가 걸려 규격이 흔들린다 — 명시 선택·생성.
+# - 상태바 9:41·배터리 100%, 라이트 모드, en 로케일, Dynamic Type Large.
+# - 데모 시드 사진은 DemoSeedAssets/를 빌드된 .app의 DemoSeed/로 복사해서만 쓴다.
+#   앱 번들·pbxproj에는 들어가지 않으므로 릴리스에는 존재하지 않는다.
 name: Screenshots
 
 on:
@@ -34,27 +37,65 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
-      - name: Boot simulator, install, capture tabs
+      - name: Boot 1290x2796 simulator, install, capture tabs
         run: |
           set -euo pipefail
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)
-          candidates = []
-          for runtime, devices in data["devices"].items():
-              if "iOS" not in runtime:
-                  continue
-              for device in devices:
-                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
-                      candidates.append((runtime, device["name"], device["udid"]))
-          candidates.sort()
-          print(candidates[-1][2])
-          ')
+          UDID=$(python3 - <<'PY'
+          import json, subprocess, sys
+
+          PREFERRED = [
+              "iPhone 16 Plus", "iPhone 15 Pro Max",
+              "iPhone 14 Pro Max", "iPhone 15 Plus",
+          ]
+
+          def simctl_json(*args):
+              out = subprocess.check_output(
+                  ["xcrun", "simctl", *args, "-j"], text=True)
+              return json.loads(out)
+
+          devices = simctl_json("list", "devices", "available")["devices"]
+          runtimes = sorted(
+              [r for r in devices if "iOS" in r], reverse=True)
+          # 1) 이미 만들어진 선호 기기
+          for name in PREFERRED:
+              for runtime in runtimes:
+                  for device in devices[runtime]:
+                      if device.get("isAvailable") and device["name"] == name:
+                          print(device["udid"])
+                          sys.exit(0)
+          # 2) 기기 타입으로 새로 생성
+          types = {t["name"]: t["identifier"]
+                   for t in simctl_json("list", "devicetypes")["devicetypes"]}
+          for name in PREFERRED:
+              if name in types and runtimes:
+                  udid = subprocess.check_output(
+                      ["xcrun", "simctl", "create", "Sievly Capture",
+                       types[name], runtimes[0]], text=True).strip()
+                  print(udid)
+                  sys.exit(0)
+          sys.exit("no 1290x2796 device type available")
+          PY
+          )
           echo "Simulator: $UDID"
+          xcrun simctl list devices | grep "$UDID"
           xcrun simctl boot "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl status_bar "$UDID" override \
+            --time "9:41" \
+            --dataNetwork wifi \
+            --wifiMode active \
+            --wifiBars 3 \
+            --cellularMode active \
+            --cellularBars 4 \
+            --batteryState charged \
+            --batteryLevel 100
           APP=$(find build/DerivedData/Build/Products -name 'ScreenshotCleaner.app' -path '*iphonesimulator*' | head -1)
           echo "App: $APP"
+          # 데모 시드 사진은 캡처용 .app에만 복사한다 (릴리스 번들 제외).
+          mkdir -p "$APP/DemoSeed"
+          cp DemoSeedAssets/*.jpg "$APP/DemoSeed/"
+          ls "$APP/DemoSeed" | wc -l
           xcrun simctl install "$UDID" "$APP"
           mkdir -p screenshots
           capture() {
@@ -62,19 +103,32 @@ jobs:
             xcrun simctl terminate "$UDID" com.kimdoosi.screenshotcleaner || true
             xcrun simctl launch "$UDID" com.kimdoosi.screenshotcleaner \
               -SievlyDemoSeed \
+              -AppleLanguages "(en)" \
+              -AppleLocale en_US \
               -UIPreferredContentSizeCategoryName UICTContentSizeCategoryLarge \
               "$@"
-            sleep 4
+            sleep 5
             xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
             echo "captured $name"
           }
           capture 01-library -SievlyDemoTab 0
-          capture 02-search -SievlyDemoTab 1
+          capture 02-search -SievlyDemoTab 1 -SievlyDemoSearch receipt
           capture 03-duplicates -SievlyDemoTab 2 -SievlyDemoScan
           capture 04-vault -SievlyDemoTab 3
           capture 05-settings -SievlyDemoTab 4
           capture 06-paywall -SievlyDemoTab 4 -SievlyDemoPaywall
+          capture 07-review -SievlyDemoTab 0 -SievlyDemoReview
           ls -la screenshots
+          python3 - <<'PY'
+          import struct, glob, sys
+          for path in sorted(glob.glob("screenshots/*.png")):
+              with open(path, "rb") as f:
+                  head = f.read(24)
+              width, height = struct.unpack(">II", head[16:24])
+              print(path, width, height)
+              if (width, height) != (1290, 2796):
+                  sys.exit(f"unexpected size {path}: {width}x{height}")
+          PY
 
       - name: Upload screenshots artifact
         uses: actions/upload-artifact@v4

@@ -661,6 +661,28 @@
         }
       }
     },
+    "duplicates.free_up_to": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can free up to"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최대 이만큼 비울 수 있어요"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空けられる容量"
+          }
+        }
+      }
+    },
     "duplicates.group_count_format": {
       "localizations": {
         "en": {
@@ -1411,6 +1433,28 @@
         }
       }
     },
+    "library.selected_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld장 선택됨"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld枚選択中"
+          }
+        }
+      }
+    },
     "library.title": {
       "localizations": {
         "en": {
@@ -1589,6 +1633,29 @@
         }
       }
     },
+    "paywall.benefit_vault": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlimited vault (free: 10 items)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 무제한 (무료: 10장)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管庫が無制限（無料：10件）"
+          }
+        }
+      }
+    },
     "paywall.best_value": {
       "extractionState": "manual",
       "localizations": {
@@ -1608,6 +1675,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "가장 이득"
+          }
+        }
+      }
+    },
+    "paywall.cta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계속하기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続ける"
           }
         }
       }
@@ -2213,6 +2302,94 @@
         }
       }
     },
+    "search.empty_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find words in screenshots"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷 속 글자 찾기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショット内の文字を検索"
+          }
+        }
+      }
+    },
+    "search.example_boarding": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "boarding pass"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "탑승권"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搭乗券"
+          }
+        }
+      }
+    },
+    "search.example_code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verification code"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "인증번호"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "認証コード"
+          }
+        }
+      }
+    },
+    "search.example_receipt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "receipt"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "영수증"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "領収書"
+          }
+        }
+      }
+    },
     "search.hint": {
       "localizations": {
         "en": {
@@ -2369,6 +2546,28 @@
         }
       }
     },
+    "search.results_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld results"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "결과 %lld개"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld件の結果"
+          }
+        }
+      }
+    },
     "search.title": {
       "localizations": {
         "en": {
@@ -2387,6 +2586,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "검색"
+          }
+        }
+      }
+    },
+    "search.try_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try searching for"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이렇게 찾아보세요"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索してみる"
           }
         }
       }
@@ -2565,6 +2786,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pro"
+          }
+        }
+      }
+    },
+    "settings.pro_card_body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlimited cleanup and vault space. Everything stays on this device."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "정리와 보관함 제한이 사라져요. 모든 것은 이 기기 안에만 있어요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンアップと保管庫の制限がなくなります。すべてこのデバイス内だけです。"
           }
         }
       }
@@ -3317,6 +3560,28 @@
         }
       }
     },
+    "vault.free_limit_note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free vault"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "무료 보관함"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無料の保管庫"
+          }
+        }
+      }
+    },
     "vault.keep_original": {
       "localizations": {
         "en": {
@@ -3555,29 +3820,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "보관함을 열려면 확인이 필요해요"
-          }
-        }
-      }
-    },
-    "paywall.benefit_vault": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unlimited vault (free: 10 items)"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "보관함 무제한 (무료: 10장)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保管庫が無制限（無料：10件）"
           }
         }
       }

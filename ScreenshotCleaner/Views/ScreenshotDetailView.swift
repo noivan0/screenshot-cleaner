@@ -19,9 +19,9 @@ struct ScreenshotDetailView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: DS.space4) {
                     ZStack {
-                        Color(.systemGray6)
+                        DS.card
                         if let fullImage {
                             Image(uiImage: fullImage)
                                 .resizable()
@@ -31,21 +31,26 @@ struct ScreenshotDetailView: View {
                                 .frame(height: 300)
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: DS.radiusCard)
+                            .strokeBorder(DS.hairline, lineWidth: 0.5)
+                    )
 
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: DS.space2) {
                         Text(item.shortDateString)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.secondary)
                         Text(String(format: String(localized: "detail.size_format"), item.pixelWidth, item.pixelHeight))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(DS.secondary)
                         if let category = ocrService.category(for: item) {
                             Text(LocalizedStringKey(category.titleKey))
-                                .font(.subheadline)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 4)
-                                .background(Color(.systemGray5))
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(DS.accent)
+                                .padding(.horizontal, DS.space3)
+                                .frame(height: 28)
+                                .background(DS.accentTint)
                                 .clipShape(Capsule())
                         }
                     }
@@ -57,11 +62,14 @@ struct ScreenshotDetailView: View {
                     if let ocrText {
                         if ocrText.isEmpty {
                             Text("detail.ocr_empty")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(DS.secondary)
                         } else {
                             Text(ocrText)
                                 .font(.body)
                                 .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(DS.space4)
+                                .dsCard()
                         }
                     } else if isRecognizing {
                         ProgressView()
@@ -72,7 +80,7 @@ struct ScreenshotDetailView: View {
                         .buttonStyle(.bordered)
                     }
 
-                    HStack(spacing: 12) {
+                    HStack(spacing: DS.space3) {
                         Button(role: .destructive) {
                             if UsageLimits.canDelete(count: 1, isPro: store.isPro) {
                                 showingDeleteConfirm = true
@@ -81,9 +89,9 @@ struct ScreenshotDetailView: View {
                             }
                         } label: {
                             Label("action.delete", systemImage: "trash")
-                                .frame(maxWidth: .infinity)
+                                .foregroundStyle(DS.destructive)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(SecondaryButtonStyle())
 
                         Button {
                             if photoLibrary.isKept(item) {
@@ -94,15 +102,15 @@ struct ScreenshotDetailView: View {
                         } label: {
                             Label(
                                 LocalizedStringKey(photoLibrary.isKept(item) ? "action.unkeep" : "action.keep"),
-                                systemImage: "bookmark"
+                                systemImage: "bookmark.fill"
                             )
-                            .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(PrimaryButtonStyle())
                     }
                 }
-                .padding()
+                .padding(DS.space4)
             }
+            .background(DS.background)
             .navigationTitle("detail.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
