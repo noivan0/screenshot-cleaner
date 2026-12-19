@@ -15,6 +15,14 @@ struct ContentView: View {
                 .tabItem {
                     Label("tab.search", systemImage: "magnifyingglass")
                 }
+            DuplicatesView(showingPaywall: $showingPaywall)
+                .tabItem {
+                    Label("tab.duplicates", systemImage: "square.stack.3d.up")
+                }
+            VaultView(showingPaywall: $showingPaywall)
+                .tabItem {
+                    Label("tab.vault", systemImage: "lock.shield")
+                }
             SettingsView(showingPaywall: $showingPaywall)
                 .tabItem {
                     Label("tab.settings", systemImage: "gearshape")
