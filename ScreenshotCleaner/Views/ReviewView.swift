@@ -42,16 +42,16 @@ struct ReviewView: View {
                     )
                     .tint(DS.accent)
 
-                    ZStack {
-                        DS.card
-                        if let currentImage {
-                            Image(uiImage: currentImage)
-                                .resizable()
-                                .scaledToFill()
-                        } else {
-                            ProgressView()
+                    DS.card
+                        .overlay {
+                            if let currentImage {
+                                Image(uiImage: currentImage)
+                                    .resizable()
+                                    .scaledToFill()
+                            } else {
+                                ProgressView()
+                            }
                         }
-                    }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))

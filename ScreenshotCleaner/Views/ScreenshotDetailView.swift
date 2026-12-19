@@ -20,18 +20,18 @@ struct ScreenshotDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.space4) {
-                    ZStack {
-                        DS.card
-                        if let fullImage {
-                            Image(uiImage: fullImage)
-                                .resizable()
-                                .scaledToFill()
-                        } else {
-                            ProgressView()
-                                .frame(height: 300)
+                    DS.card
+                        .overlay {
+                            if let fullImage {
+                                Image(uiImage: fullImage)
+                                    .resizable()
+                                    .scaledToFill()
+                            } else {
+                                ProgressView()
+                            }
                         }
-                    }
-                    .frame(maxHeight: 560)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 520)
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
                     .overlay(

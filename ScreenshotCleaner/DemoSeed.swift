@@ -361,8 +361,9 @@ enum DemoSeed {
             )
             // 노출 차이처럼 보이게 아주 옅은 오버레이만 얹는다.
             if step > 0 {
+                // UIRectFill은 copy 블렌드라 반투명 색이 사진을 지워버린다.
                 UIColor.white.withAlphaComponent(CGFloat(step) * 0.05).setFill()
-                UIRectFill(CGRect(origin: .zero, size: size))
+                UIBezierPath(rect: CGRect(origin: .zero, size: size)).fill()
             }
         }
     }

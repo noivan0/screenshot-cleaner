@@ -339,6 +339,7 @@ struct DuplicatesView: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(DS.success)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 } else if item.isFavorite {
                     Label("duplicates.favorite_badge", systemImage: "heart.fill")
                         .font(.caption.weight(.semibold))
@@ -354,7 +355,7 @@ struct DuplicatesView: View {
                     .monospacedDigit()
                 }
             }
-            .frame(width: 80)
+            .frame(width: 84)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(isKeeper

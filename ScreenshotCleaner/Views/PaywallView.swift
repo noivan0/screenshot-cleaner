@@ -109,7 +109,7 @@ struct PaywallView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
     }
 
     // MARK: - 플랜

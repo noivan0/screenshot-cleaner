@@ -370,16 +370,17 @@ private struct VaultDetailView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: DS.space4) {
-                ZStack {
-                    DS.background
-                    if let image {
-                        Image(uiImage: image)
-                            .resizable()
-                            .scaledToFill()
-                    } else {
-                        ProgressView()
+                DS.background
+                    .overlay {
+                        if let image {
+                            Image(uiImage: image)
+                                .resizable()
+                                .scaledToFill()
+                        } else {
+                            ProgressView()
+                        }
                     }
-                }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
                 .overlay(
                     RoundedRectangle(cornerRadius: DS.radiusCard)
