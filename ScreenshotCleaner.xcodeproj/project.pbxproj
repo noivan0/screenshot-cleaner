@@ -431,7 +431,7 @@
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
 			SWIFT_VERSION = 5.0;
-			TARGETED_DEVICE_FAMILY = "1,2";
+			TARGETED_DEVICE_FAMILY = 1;
 			DEBUG_INFORMATION_FORMAT = dwarf;
 			}; name = Debug; };
 		A1EFC270D4D6011185E1BD4D /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
@@ -453,7 +453,7 @@
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SWIFT_EMBED_LIBRARIES_WITH_INSTALL = YES;
 			SWIFT_VERSION = 5.0;
-			TARGETED_DEVICE_FAMILY = "1,2";
+			TARGETED_DEVICE_FAMILY = 1;
 			DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
 			}; name = Release; };
 		A121C47B2B3C627AF02B7683 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
@@ -471,7 +471,7 @@
 			PRODUCT_BUNDLE_IDENTIFIER = com.kimdoosi.screenshotcleanerTests;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SWIFT_VERSION = 5.0;
-			TARGETED_DEVICE_FAMILY = "1,2";
+			TARGETED_DEVICE_FAMILY = 1;
 			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ScreenshotCleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ScreenshotCleaner";
 			}; name = Debug; };
 		216FC9275D8C174B17A3EEFB /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
@@ -489,7 +489,7 @@
 			PRODUCT_BUNDLE_IDENTIFIER = com.kimdoosi.screenshotcleanerTests;
 			PRODUCT_NAME = "$(TARGET_NAME)";
 			SWIFT_VERSION = 5.0;
-			TARGETED_DEVICE_FAMILY = "1,2";
+			TARGETED_DEVICE_FAMILY = 1;
 			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ScreenshotCleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ScreenshotCleaner";
 			}; name = Release; };
 /* End XCBuildConfiguration section */

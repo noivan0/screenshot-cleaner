@@ -310,7 +310,7 @@ def config_section() -> str:
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SWIFT_EMBED_LIBRARIES_WITH_INSTALL": "YES",
         "SWIFT_VERSION": "5.0",
-        "TARGETED_DEVICE_FAMILY": "1,2",
+        "TARGETED_DEVICE_FAMILY": "1",
     }
     target_debug = dict(target_common)
     target_debug.update({"DEBUG_INFORMATION_FORMAT": "dwarf"})
@@ -330,7 +330,7 @@ def config_section() -> str:
         "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID + "Tests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SWIFT_VERSION": "5.0",
-        "TARGETED_DEVICE_FAMILY": "1,2",
+        "TARGETED_DEVICE_FAMILY": "1",
         "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/ScreenshotCleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ScreenshotCleaner",
     }
 

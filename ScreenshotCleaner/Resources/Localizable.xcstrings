@@ -3558,6 +3558,29 @@
           }
         }
       }
+    },
+    "paywall.benefit_vault": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlimited vault (free: 10 items)"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 무제한 (무료: 10장)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管庫が無制限（無料：10件）"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

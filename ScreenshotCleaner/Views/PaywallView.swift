@@ -27,6 +27,10 @@ struct PaywallView: View {
                             textKey: "paywall.benefit_delete"
                         )
                         PaywallBenefitRow(
+                            icon: "lock.shield",
+                            textKey: "paywall.benefit_vault"
+                        )
+                        PaywallBenefitRow(
                             icon: "text.viewfinder",
                             textKey: "paywall.benefit_search_free"
                         )
