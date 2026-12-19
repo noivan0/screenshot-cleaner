@@ -252,10 +252,12 @@ struct VaultView: View {
         }
         pendingOriginalIDs.removeAll()
         guard !items.isEmpty else { return }
-        let ok = await photoLibrary.delete(items)
-        if ok {
+        switch await photoLibrary.delete(items) {
+        case .deleted:
             photoLibrary.refreshAfterDeletion()
-        } else {
+        case .cancelled:
+            break
+        case .failed:
             errorMessage = String(localized: "delete.failed")
         }
     }
