@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 from PIL import Image
 
-APP = Path.home() / "workspace/proactivity/utility-app-plan/app-1"
+APP = Path(__file__).resolve().parent.parent
 SRC = APP / "ScreenshotCleaner"
 errors, notes = [], []
 
@@ -38,10 +38,20 @@ for p in sorted(SRC.rglob("Contents.json")):
     json.loads(p.read_text())
 check("asset catalog Contents.json valid", True)
 
-# every key has both locales
+# every key has all locales
 missing_locale = [k for k, v in xcstrings["strings"].items()
-                  if set(v["localizations"]) != {"en", "ko"}]
-check("all keys have en+ko", not missing_locale, str(missing_locale))
+                  if set(v["localizations"]) != {"en", "ko", "ja"}]
+check("all keys have en+ko+ja", not missing_locale, str(missing_locale))
+# format specifiers agree across locales
+def specs(v):
+    return sorted(re.findall(r"%(?:\d+\$)?(?:lld|@|d|f)", v))
+bad_fmt = []
+for k, v in xcstrings["strings"].items():
+    per = {loc: specs(v["localizations"][loc]["stringUnit"]["value"])
+           for loc in ("en", "ko", "ja")}
+    if len({tuple(x) for x in per.values()}) > 1:
+        bad_fmt.append((k, per))
+check("format specifiers match en/ko/ja", not bad_fmt, str(bad_fmt[:3]))
 
 # 2. plist
 for name in ("Info.plist", "PrivacyInfo.xcprivacy"):
@@ -51,6 +61,14 @@ check("Info.plist + PrivacyInfo.xcprivacy parse", True)
 privacy = plistlib.load(open(SRC / "Resources/PrivacyInfo.xcprivacy", "rb"))
 check("privacy: no collected data types",
       privacy["NSPrivacyCollectedDataTypes"] == [] and privacy["NSPrivacyTracking"] is False)
+# Required-reason API: UserDefaults used in Swift => CA92.1 must be declared
+swift_early = "\n".join(q.read_text() for q in SRC.rglob("*.swift"))
+accessed = {e.get("NSPrivacyAccessedAPIType"): e.get("NSPrivacyAccessedAPITypeReasons", [])
+            for e in privacy.get("NSPrivacyAccessedAPITypes", [])}
+if "UserDefaults" in swift_early:
+    check("privacy: UserDefaults reason CA92.1 declared",
+          "CA92.1" in accessed.get("NSPrivacyAccessedAPICategoryUserDefaults", []),
+          str(accessed))
 
 # 3. YAML (PyYAML parses `on:` as boolean True)
 wf = yaml.safe_load((APP / ".github/workflows/ios-build.yml").read_text())
@@ -73,23 +91,44 @@ referenced = set(re.findall(r"\b[0-9A-F]{24}\b", pbx))
 defined |= set(re.findall(r"^\t\t([0-9A-F]{24}) ", pbx, re.M))
 dangling = referenced - defined
 check("pbxproj: no dangling IDs", not dangling, str(sorted(dangling)[:5]))
-# file refs exist on disk (variant-group members resolve under Resources/)
-refs = re.findall(r"path = ([^;]+); sourceTree", pbx)
+# file refs exist on disk — STRICT group-path resolution, no fallback:
+# normal refs resolve under ScreenshotCleaner/<path>; variant-group children
+# resolve under ScreenshotCleaner/<variant group path>/<path>.
+variant = re.search(
+    r"(\w{24}) /\* InfoPlist\.strings \*/ = \{isa = PBXVariantGroup; children = \(([^)]*)\);"
+    r" name = InfoPlist\.strings; path = ([^;]+);", pbx)
+check("pbxproj: InfoPlist.strings is a variant group with path", variant is not None)
+variant_id = variant.group(1) if variant else None
+variant_path = variant.group(3).strip() if variant else ""
+variant_children = set(re.findall(r"\b[0-9A-F]{24}\b", variant.group(2))) if variant else set()
+check("pbxproj: variant group has en+ko+ja children", len(variant_children) == 3,
+      f"children={len(variant_children)} path={variant_path}")
 missing = []
-for r in refs:
+for fid, r in re.findall(r"^\t\t([0-9A-F]{24}) /\* [^*]+\*/ = \{isa = PBXFileReference;[^}]*?path = ([^;]+); sourceTree = \"<group>\";",
+                         pbx, re.M):
     r = r.strip().strip('"')
-    if r in ("ScreenshotCleaner.app",):
-        continue
-    candidates = [APP / r, SRC / r, SRC / "Resources" / r]
-    if not any(p.exists() for p in candidates):
-        missing.append(r)
-check("pbxproj fileRef paths exist", not missing, str(missing))
+    base = SRC / variant_path if fid in variant_children else SRC
+    if not (base / r).exists():
+        missing.append(str((base / r).relative_to(APP)))
+check("pbxproj fileRef paths exist (strict resolution)", not missing, str(missing))
+# exactly one build file for InfoPlist.strings, referencing the variant group
+info_bf = re.findall(r"isa = PBXBuildFile; fileRef = ([0-9A-F]{24}) /\* InfoPlist\.strings \*/", pbx)
+check("pbxproj: single InfoPlist.strings build file -> variant group",
+      info_bf == [variant_id], str(info_bf))
+check("pbxproj: knownRegions en/ko/ja, no Base",
+      all(re.search(rf"^\s+{loc},$", pbx, re.M) for loc in ("en", "ko", "ja"))
+      and not re.search(r"^\s+Base,$", pbx, re.M))
+for loc in ("en", "ko", "ja"):
+    strings_file = SRC / f"Resources/{loc}.lproj/InfoPlist.strings"
+    check(f"{loc}.lproj/InfoPlist.strings display name Sift",
+          strings_file.exists() and '"CFBundleDisplayName" = "Sift"' in strings_file.read_text())
 # sources phase completeness
 swift_on_disk = {str(p.relative_to(SRC)) for p in SRC.rglob("*.swift")}
 sources_phase = pbx.split("/* Begin PBXSourcesBuildPhase section */")[1].split("/* End PBXSourcesBuildPhase section */")[0]
 in_phase = set(re.findall(r"in Sources \*/ = \{isa = PBXBuildFile; fileRef = [0-9A-F]{24} /\* ([^*]+) \*/", pbx))
-check("Sources phase has all 15 Swift files",
-      len(swift_on_disk) == 15, f"disk={len(swift_on_disk)} phase_buildfiles={len(in_phase)}")
+check("Sources phase build files == Swift files on disk",
+      len(in_phase) == len(swift_on_disk),
+      f"disk={len(swift_on_disk)} phase_buildfiles={len(in_phase)}")
 # check each swift filename appears in sources phase
 phase_names = set(re.findall(r"/\* ([A-Za-z]+\.swift) \*/", sources_phase))
 disk_names = {p.name for p in SRC.rglob("*.swift")}
@@ -130,14 +169,55 @@ unused = keys - used_keys - dynamic_families
 if unused:
     notes.append(f"xcstrings keys not referenced by a Swift literal (may be used via titleKey/format): {sorted(unused)}")
 
+# dynamic keys must go through LocalizedStringKey (verbatim = raw key shown)
+verbatim_patterns = [
+    r"Text\(\s*[A-Za-z_.]*[Tt]itleKey\s*\)",
+    r"Text\(\s*(?:textKey|detailKey)\s*\)",
+    r"(?:Label|Button)\(\s*(?!LocalizedStringKey)[^)]*\?\s*\"[a-z.]+\"\s*:\s*\"[a-z.]+\"",
+    r"Text\(\s*[A-Za-z_.]+\s*\?\s*\"[a-z.]+\"\s*:\s*\"[a-z.]+\"",
+]
+verbatim_hits = []
+for f in sorted(SRC.rglob("*.swift")):
+    text = f.read_text()
+    for pat in verbatim_patterns:
+        for m in re.finditer(pat, text):
+            verbatim_hits.append(f"{f.name}: {m.group(0)[:60]}")
+check("no dynamic localization key shown verbatim", not verbatim_hits,
+      str(verbatim_hits))
+# titleKey values used dynamically must exist as keys
+titlekey_families = set()
+for f in SRC.rglob("*.swift"):
+    titlekey_families |= set(re.findall(r'\"(category|library\.filter)\.\\\(rawValue\)\"', f.read_text()))
+check("titleKey families present in Swift", titlekey_families == {"category", "library.filter"},
+      str(titlekey_families))
+
 # forbidden SDKs / network: no analytics/ads imports
 swift_all = "\n".join(p.read_text() for p in SRC.rglob("*.swift"))
 for bad in ("import Firebase", "import GoogleMobileAds", "import AdSupport",
-            "URLSession", "http://", "https://"):
+            "URLSession", "http://", ".aspectFill()",
+            "com.kimdoosi.screenshotcleaner.pro", "FallbackPrice",
+            "expirationDate!", "ocrRemainingThisMonth", "freeOCRPerMonth",
+            "quotaExceeded"):
     check(f"no forbidden symbol: {bad}", bad not in swift_all)
 for good in ("import Photos", "import Vision", "import StoreKit", ".photoScreenshot",
-             "VNRecognizeTextRequest", "Product.products(for:"):
+             "VNRecognizeTextRequest", "Product.products(for:",
+             "com.kimdoosi.sift.pro.lifetime", "com.kimdoosi.sift.pro.yearly",
+             "revocationDate", "freeDeletionsPerMonth = 50",
+             "https://kimdoosi.com/sift/privacy", "https://kimdoosi.com/sift/terms",
+             "openSettingsURLString", "purgeCache"):
     check(f"expected API present: {good}", good in swift_all)
+
+https_urls = set(re.findall(r"https://[^\"\s]+", swift_all))
+check("only sift legal https URLs in Swift",
+      https_urls <= {"https://kimdoosi.com/sift/privacy",
+                     "https://kimdoosi.com/sift/terms"}, str(https_urls))
+# thumbnail continuation: degraded guard + size in cache key
+check("thumbnail: degraded ignored + once-resume + size cache key",
+      "PHImageResultIsDegradedKey" in swift_all and "OnceResume" in swift_all
+      and "Int(size.width)" in swift_all)
+check("OCR off main thread (detached) + no sync perform on MainActor",
+      "Task.detached" in swift_all and "recognizeTextSync" in swift_all)
+check("delete: cancelled distinguished", "3072" in swift_all and ".cancelled" in swift_all)
 
 # 6. icons
 iconset = SRC / "Resources/Assets.xcassets/AppIcon.appiconset"
