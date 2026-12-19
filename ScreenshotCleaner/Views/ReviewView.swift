@@ -52,6 +52,7 @@ struct ReviewView: View {
                                 ProgressView()
                             }
                         }
+                    .aspectRatio(0.46, contentMode: .fit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))

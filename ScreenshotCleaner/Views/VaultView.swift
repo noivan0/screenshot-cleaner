@@ -195,7 +195,7 @@ struct VaultView: View {
                     LazyVGrid(columns: columns, spacing: DS.space2) {
                         ForEach(vault.items) { item in
                             VaultCell(item: item, vault: vault)
-                                .aspectRatio(0.78, contentMode: .fit)
+                                .aspectRatio(0.58, contentMode: .fit)
                                 .onTapGesture { selectedItem = item }
                         }
                     }
@@ -374,7 +374,7 @@ private struct VaultDetailView: View {
                         if let image {
                             Image(uiImage: image)
                                 .resizable()
-                                .scaledToFill()
+                                .scaledToFit()
                         } else {
                             ProgressView()
                         }
