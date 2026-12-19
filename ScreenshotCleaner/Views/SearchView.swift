@@ -137,6 +137,7 @@ struct SearchView: View {
                         Text("search.hint")
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding()
                     Spacer()

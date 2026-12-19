@@ -79,6 +79,7 @@ struct DuplicatesView: View {
             Text("duplicates.subtitle")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             if engine.phase == .scanning {
                 ProgressView(value: engine.progress)
@@ -112,6 +113,7 @@ struct DuplicatesView: View {
             if engine.phase == .done {
                 Text(summaryText)
                     .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
                 if engine.skippedCount > 0 {
                     Text(String(
                         format: String(localized: "duplicates.skipped_format"),
@@ -350,6 +352,7 @@ struct DuplicatesView: View {
                     )
                 ))
                 .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
                 if !store.isPro {
                     Text(String(
                         format: String(localized: "duplicates.quota_remaining_format"),
@@ -357,8 +360,10 @@ struct DuplicatesView: View {
                     ))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .layoutPriority(1)
             Spacer()
             Button("duplicates.clear_selection") {
                 selectedIDs.removeAll()

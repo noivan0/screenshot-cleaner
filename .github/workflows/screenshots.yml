@@ -61,7 +61,9 @@ jobs:
             name="$1"; shift
             xcrun simctl terminate "$UDID" com.kimdoosi.screenshotcleaner || true
             xcrun simctl launch "$UDID" com.kimdoosi.screenshotcleaner \
-              -SievlyDemoSeed "$@"
+              -SievlyDemoSeed \
+              -UIPreferredContentSizeCategoryName UICTContentSizeCategoryLarge \
+              "$@"
             sleep 4
             xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
             echo "captured $name"
