@@ -345,7 +345,7 @@ struct DuplicatesView: View {
     /// 큰 글자에서도 버튼이 찌그러지지 않게 정보와 버튼을 두 줄로 쌓는다.
     private var reviewBar: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(String(
                     format: String(localized: "duplicates.selected_format"),
                     selectedIDs.count,
