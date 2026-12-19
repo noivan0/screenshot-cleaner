@@ -81,6 +81,7 @@ SERVICES_GROUP = I("group:Services")
 VIEWS_GROUP = I("group:Views")
 COMPONENTS_GROUP = I("group:Views/Components")
 RESOURCES_GROUP = I("group:Resources")
+CORE_GROUP = I("group:Core")
 VARIANT_STRINGS = I("variant:InfoPlist.strings")
 TARGET_OBJ = I("target:ScreenshotCleaner")
 PRODUCT_REF = I("fileref:ScreenshotCleaner.app")
@@ -119,7 +120,7 @@ def q(s: str) -> str:
     """Quote a pbxproj string value when needed."""
     if s == "":
         return '""'
-    if all(c.isalnum() or c in "_-./$()@" for c in s):
+    if all(c.isalnum() or c in "_-./" for c in s):
         return s
     return '"%s"' % s.replace("\\", "\\\\").replace('"', '\\"')
 
@@ -163,7 +164,8 @@ def group_section() -> str:
             f"name = {q(name)}; {path_line}sourceTree = \"<group>\"; }};"
         )
 
-    src_children = [file_refs["ScreenshotCleanerApp.swift"], MODELS_GROUP, SERVICES_GROUP, VIEWS_GROUP, RESOURCES_GROUP]
+    src_children = [file_refs["ScreenshotCleanerApp.swift"], MODELS_GROUP, SERVICES_GROUP, VIEWS_GROUP, CORE_GROUP, RESOURCES_GROUP]
+    core = [file_refs[r] for r in SOURCES if r.startswith("Core/")]
     models = [file_refs[r] for r in SOURCES if r.startswith("Models/")]
     services = [file_refs[r] for r in SOURCES if r.startswith("Services/")]
     views = [file_refs[r] for r in SOURCES if r.startswith("Views/") and "/" not in r[len("Views/"):]] + [COMPONENTS_GROUP]
@@ -178,6 +180,7 @@ def group_section() -> str:
         group(SERVICES_GROUP, "Services", services),
         group(VIEWS_GROUP, "Views", views),
         group(COMPONENTS_GROUP, "Components", components),
+        group(CORE_GROUP, "Core", core),
         group(RESOURCES_GROUP, "Resources", resources),
         f"\t\t{VARIANT_STRINGS} /* InfoPlist.strings */ = {{isa = PBXVariantGroup; children = (\n\t\t\t\t{file_refs['Resources/en.lproj/InfoPlist.strings']},\n\t\t\t\t{file_refs['Resources/ko.lproj/InfoPlist.strings']},\n\t\t\t\t{file_refs['Resources/ja.lproj/InfoPlist.strings']},\n\t\t\t); name = InfoPlist.strings; path = Resources; sourceTree = \"<group>\"; }};",
     ]
