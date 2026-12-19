@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Screenshot Cleaner</string>
+	<string>Sift</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,8 +24,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID unlocks your private vault. Your photos never leave this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>This app reads only your screenshots, on your device, to organize and search them.</string>
+	<string>Sift reads only your screenshots, on your device, so you can find text in them and free up space.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
