@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// OCR 텍스트 검색. 검색 전에 색인이 필요하면 먼저 색인한다.
-/// 무료는 월 20회까지만 새로 색인하고, 그 뒤는 Pro 페이월을 띄운다.
+/// OCR 텍스트 검색. 찾기(색인·검색)는 무료 무제한이다.
+/// 검색 시 미색인 장이 있으면 자동으로 먼저 색인한 뒤 결과를 보여준다.
 struct SearchView: View {
     @Binding var showingPaywall: Bool
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
@@ -12,7 +12,8 @@ struct SearchView: View {
     @State private var results: [ScreenshotItem] = []
     @State private var hasSearched = false
     @State private var detailItem: ScreenshotItem?
-    @State private var quotaError = false
+    @State private var searchIncomplete = false
+    @State private var isSearching = false
 
     private var unindexedCount: Int {
         photoLibrary.screenshots.filter { !ocrService.isIndexed($0) }.count
@@ -29,7 +30,7 @@ struct SearchView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .submitLabel(.search)
-                        .onSubmit { runSearch() }
+                        .onSubmit { Task { await runSearch() } }
                     if !query.isEmpty {
                         Button {
                             query = ""
@@ -71,16 +72,27 @@ struct SearchView: View {
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    if !store.isPro {
-                        Text(String(format: String(localized: "search.free_remaining_format"), UsageLimits.ocrRemainingThisMonth))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
 
-                if !hasSearched {
+                if hasSearched && searchIncomplete {
+                    Text("search.incomplete")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal)
+                        .padding(.bottom, 8)
+                }
+
+                if isSearching {
+                    Spacer()
+                    ProgressView()
+                    Text("search.indexing")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 8)
+                    Spacer()
+                } else if !hasSearched {
                     Spacer()
                     VStack(spacing: 12) {
                         Image(systemName: "text.viewfinder")
@@ -124,33 +136,27 @@ struct SearchView: View {
             .sheet(item: $detailItem) { item in
                 ScreenshotDetailView(item: item)
             }
-            .alert("ocr.quota_exceeded", isPresented: $quotaError) {
-                Button("paywall.upgrade") {
-                    showingPaywall = true
-                }
-                Button("action.cancel", role: .cancel) {}
-            }
         }
     }
 
-    private func runSearch() {
+    private func runSearch() async {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !needle.isEmpty else { return }
-        // 아직 색인되지 않은 장이 있으면, 먼저 색인을 시도한다.
-        // 무료 한도가 바닥나면 페이월을 띄운다.
-        if unindexedCount > 0 && !store.isPro && UsageLimits.ocrRemainingThisMonth <= 0 {
-            quotaError = true
-            return
+        guard !needle.isEmpty, !isSearching else { return }
+        isSearching = true
+        defer { isSearching = false }
+        // 미색인 장이 있으면 자동으로 색인한 뒤 검색한다(무료 무제한).
+        if unindexedCount > 0 {
+            await ocrService.indexAll(photoLibrary.screenshots)
         }
+        // 색인 실패로 남은 장이 있으면 결과가 불완전함을 명시한다.
+        searchIncomplete = unindexedCount > 0
         results = ocrService.search(query: needle, in: photoLibrary.screenshots)
         hasSearched = true
     }
 
     /// 검색어 주변만 잘라 보여준다.
     private func snippet(of text: String, matching query: String) -> String {
-        let lower = text.lowercased()
-        let needle = query.lowercased()
-        guard let range = lower.range(of: needle) else {
+        guard let range = text.range(of: query, options: .caseInsensitive) else {
             return String(text.prefix(80))
         }
         let start = text.index(range.lowerBound, offsetBy: -20, limitedBy: text.startIndex) ?? text.startIndex
@@ -172,7 +178,7 @@ private struct SearchResultThumbnail: View {
             if let thumbnail {
                 Image(uiImage: thumbnail)
                     .resizable()
-                    .aspectFill()
+                    .scaledToFill()
             } else {
                 Color(.systemGray5)
             }
