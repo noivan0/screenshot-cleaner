@@ -98,6 +98,11 @@ jobs:
           ls "$APP/DemoSeed" | wc -l
           xcrun simctl install "$UDID" "$APP"
           mkdir -p screenshots
+          # 시스템 배너(Apple Intelligence 등)가 캡처에 겹치지 않게 워밍업 실행 후 대기
+          xcrun simctl launch "$UDID" com.kimdoosi.screenshotcleaner -SievlyDemoSeed || true
+          sleep 20
+          xcrun simctl terminate "$UDID" com.kimdoosi.screenshotcleaner || true
+          sleep 3
           capture() {
             name="$1"; shift
             xcrun simctl terminate "$UDID" com.kimdoosi.screenshotcleaner || true
@@ -118,6 +123,25 @@ jobs:
           capture 05-settings -SievlyDemoTab 4
           capture 06-paywall -SievlyDemoTab 4 -SievlyDemoPaywall
           capture 07-review -SievlyDemoTab 0 -SievlyDemoReview
+          capture_ko() {
+            name="$1"; shift
+            xcrun simctl terminate "$UDID" com.kimdoosi.screenshotcleaner || true
+            xcrun simctl launch "$UDID" com.kimdoosi.screenshotcleaner \
+              -SievlyDemoSeed \
+              -AppleLanguages "(ko)" \
+              -AppleLocale ko_KR \
+              -UIPreferredContentSizeCategoryName UICTContentSizeCategoryLarge \
+              "$@"
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
+            echo "captured $name"
+          }
+          capture_ko ko-01-library -SievlyDemoTab 0
+          capture_ko ko-02-search -SievlyDemoTab 1 -SievlyDemoSearch receipt
+          capture_ko ko-03-duplicates -SievlyDemoTab 2 -SievlyDemoScan
+          capture_ko ko-04-vault -SievlyDemoTab 3
+          capture_ko ko-05-settings -SievlyDemoTab 4
+          capture_ko ko-06-paywall -SievlyDemoTab 4 -SievlyDemoPaywall
           ls -la screenshots
           python3 - <<'PY'
           import struct, glob, sys
