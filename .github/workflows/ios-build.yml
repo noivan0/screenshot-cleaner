@@ -1,0 +1,43 @@
+# iOS 빌드 — Mac 없이 GitHub Actions macOS 러너로 빌드한다.
+#
+# 비용: GitHub Free 플랜은 비공개 레포에 월 $12 상당의 컴퓨트 포함.
+# macOS 러너는 분당 $0.062라 월 약 193분까지 무료. 공개 레포는 무료·무제한.
+# 이 워크플로우는 분을 아끼기 위해
+#  - 트리거를 main 푸시 + 수동 실행(workflow_dispatch)만으로 제한하고
+#  - 동시에 실행 중인 이전 빌드를 취소한다 (concurrency: cancel-in-progress).
+# 서명은 하지 않는다 (CODE_SIGNING_ALLOWED=NO). 시뮬레이터 빌드만 검증한다.
+# 실기기·TestFlight·스토어 업로드는 Apple 개발자 프로그램 가입($99/년) 이후
+# 별도 워크플로우(서명 단계)에서 다룬다.
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (Simulator, unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild \
+            -project ScreenshotCleaner.xcodeproj \
+            -scheme ScreenshotCleaner \
+            -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
