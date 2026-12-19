@@ -66,7 +66,7 @@ struct PaywallView: View {
             Image(systemName: "square.stack.3d.up.fill")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(DS.accent)
-                .frame(width: 48, height: 48)
+                .frame(width: 40, height: 40)
                 .background(DS.accentTint)
                 .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
             Text("paywall.title")
