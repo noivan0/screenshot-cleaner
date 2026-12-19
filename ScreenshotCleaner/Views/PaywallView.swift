@@ -1,8 +1,9 @@
+import StoreKit
 import SwiftUI
 
-/// Pro 페이월. 주간 구독은 없다 (차별화의 핵심).
-/// 가격: 연 ₩29,000 / 평생 ₩49,000.
-/// StoreKit 상품이 로드되면 실제 표시 가격을 쓰고, 아니면 정의 가격을 보여준다.
+/// Pro 페이월. 평생(1회 결제)이 전면, 연간(자동갱신)은 앵커 병행.
+/// 주간 구독은 없다. 상품 미로드 시 가격은 표시하지 않고 버튼을 끈다.
+/// 자동갱신 고지·약관/개인정보 링크·복원을 포함한다(App Review 3.1.2).
 struct PaywallView: View {
     @EnvironmentObject private var store: StoreService
     @Environment(\.dismiss) private var dismiss
@@ -21,12 +22,12 @@ struct PaywallView: View {
 
                     VStack(alignment: .leading, spacing: 12) {
                         PaywallBenefitRow(
-                            icon: "text.viewfinder",
-                            textKey: "paywall.benefit_ocr"
+                            icon: "trash",
+                            textKey: "paywall.benefit_delete"
                         )
                         PaywallBenefitRow(
-                            icon: "photo.on.rectangle",
-                            textKey: "paywall.benefit_free"
+                            icon: "text.viewfinder",
+                            textKey: "paywall.benefit_search_free"
                         )
                         PaywallBenefitRow(
                             icon: "eye.slash",
@@ -38,35 +39,38 @@ struct PaywallView: View {
                         )
                     }
 
-                    // 연간
-                    PaywallPlanCard(
-                        titleKey: "paywall.yearly_title",
-                        priceText: store.yearlyPriceText(),
-                        detailKey: "paywall.yearly_detail",
-                        isLoading: store.isLoadingProducts,
-                        action: {
-                            if let product = store.yearlyProduct {
-                                Task { await store.purchase(product) }
-                            }
-                        },
-                        isDisabled: store.yearlyProduct == nil
-                    )
-
-                    // 평생
+                    // 평생 — 전면 상품
                     PaywallPlanCard(
                         titleKey: "paywall.lifetime_title",
                         priceText: store.lifetimePriceText(),
                         detailKey: "paywall.lifetime_detail",
                         isLoading: store.isLoadingProducts,
+                        isHighlighted: true,
                         action: {
                             if let product = store.lifetimeProduct {
-                                Task { await store.purchase(product) }
+                                Task { await purchaseAndClose(product) }
                             }
                         },
                         isDisabled: store.lifetimeProduct == nil
                     )
 
-                    if store.yearlyProduct == nil && store.lifetimeProduct == nil {
+                    // 연간 — 앵커
+                    PaywallPlanCard(
+                        titleKey: "paywall.yearly_title",
+                        priceText: store.yearlyPriceText(),
+                        detailKey: "paywall.yearly_detail",
+                        isLoading: store.isLoadingProducts,
+                        isHighlighted: false,
+                        action: {
+                            if let product = store.yearlyProduct {
+                                Task { await purchaseAndClose(product) }
+                            }
+                        },
+                        isDisabled: store.yearlyProduct == nil
+                    )
+
+                    if store.yearlyProduct == nil && store.lifetimeProduct == nil
+                        && !store.isLoadingProducts {
                         Text("paywall.store_unavailable")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -83,8 +87,24 @@ struct PaywallView: View {
                             .foregroundStyle(.green)
                     }
 
-                    Button("paywall.restore") {
-                        Task { await store.restore() }
+                    // 자동갱신 고지
+                    Text("paywall.disclosure")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+
+                    HStack(spacing: 16) {
+                        Button("paywall.restore") {
+                            Task {
+                                await store.restore()
+                                if store.isPro { dismiss() }
+                            }
+                        }
+                        if let termsURL = URL(string: "https://kimdoosi.com/sift/terms") {
+                            Link("paywall.terms", destination: termsURL)
+                        }
+                        if let privacyURL = URL(string: "https://kimdoosi.com/sift/privacy") {
+                            Link("paywall.privacy_policy", destination: privacyURL)
+                        }
                     }
                     .font(.footnote)
 
@@ -100,7 +120,20 @@ struct PaywallView: View {
                     Button("action.close") { dismiss() }
                 }
             }
+            .task {
+                if store.products.isEmpty {
+                    await store.loadProducts()
+                }
+            }
+            .onChange(of: store.isPro) { _, isPro in
+                if isPro { dismiss() }
+            }
         }
+    }
+
+    private func purchaseAndClose(_ product: Product) async {
+        await store.purchase(product)
+        if store.isPro { dismiss() }
     }
 }
 
@@ -113,7 +146,7 @@ private struct PaywallBenefitRow: View {
             Image(systemName: icon)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 24)
-            Text(textKey)
+            Text(LocalizedStringKey(textKey))
                 .font(.subheadline)
         }
     }
@@ -121,9 +154,10 @@ private struct PaywallBenefitRow: View {
 
 private struct PaywallPlanCard: View {
     let titleKey: String
-    let priceText: String
+    let priceText: String?
     let detailKey: String
     let isLoading: Bool
+    let isHighlighted: Bool
     let action: () -> Void
     let isDisabled: Bool
 
@@ -131,17 +165,30 @@ private struct PaywallPlanCard: View {
         Button(action: action) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(titleKey)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(detailKey)
+                    HStack(spacing: 8) {
+                        Text(LocalizedStringKey(titleKey))
+                            .font(.headline)
+                            .foregroundStyle(.primary)
+                        if isHighlighted {
+                            Text("paywall.best_value")
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Color.accentColor)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                        }
+                    }
+                    Text(LocalizedStringKey(detailKey))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 if isLoading {
                     ProgressView()
-                } else {
+                } else if let priceText {
+                    // 실제 스토어 가격만 표시한다. 미로드면 가격 없음.
                     Text(priceText)
                         .font(.headline)
                         .foregroundStyle(.primary)
@@ -150,6 +197,11 @@ private struct PaywallPlanCard: View {
             .padding()
             .background(Color(.systemGray6))
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(isHighlighted ? Color.accentColor : Color.clear,
+                            lineWidth: 2)
+            )
         }
         .disabled(isDisabled)
         .opacity(isDisabled ? 0.6 : 1)
