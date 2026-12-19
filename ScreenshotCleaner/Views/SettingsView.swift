@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 설정: Pro 상태, OCR 사용량, 개인정보 안내, 복원.
+/// 설정: Pro 상태, 무료 삭제 잔량, 개인정보 안내, 복원.
 struct SettingsView: View {
     @Binding var showingPaywall: Bool
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
@@ -26,9 +26,9 @@ struct SettingsView: View {
                     }
                     if !store.isPro {
                         HStack {
-                            Text("settings.ocr_free")
+                            Text("settings.delete_free")
                             Spacer()
-                            Text(String(format: String(localized: "settings.ocr_free_format"), UsageLimits.ocrRemainingThisMonth, UsageLimits.freeOCRPerMonth))
+                            Text(String(format: String(localized: "settings.delete_free_format"), UsageLimits.deletionsRemainingThisMonth, UsageLimits.freeDeletionsPerMonth))
                                 .foregroundStyle(.secondary)
                         }
                     }
@@ -47,6 +47,12 @@ struct SettingsView: View {
                     Text("settings.privacy_body")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if let privacyURL = URL(string: "https://kimdoosi.com/sift/privacy") {
+                        Link("paywall.privacy_policy", destination: privacyURL)
+                    }
+                    if let termsURL = URL(string: "https://kimdoosi.com/sift/terms") {
+                        Link("paywall.terms", destination: termsURL)
+                    }
                 }
 
                 Section {
