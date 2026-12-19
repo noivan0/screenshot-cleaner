@@ -36,6 +36,11 @@ SOURCES = [
     "Views/PaywallView.swift",
     "Views/SettingsView.swift",
     "Views/Components/ScreenshotCell.swift",
+    "Views/VaultView.swift",
+    "Views/DuplicatesView.swift",
+    "Services/VaultService.swift",
+    "Services/DuplicateEngine.swift",
+    "Core/PureLogic.swift",
 ]
 RESOURCES = [
     "Resources/Assets.xcassets",
@@ -94,7 +99,7 @@ file_refs = {}
 for rel in SOURCES + RESOURCES:
     file_refs[rel] = I(f"fileref:{rel}")
     build_files[rel] = I(f"buildfile:{rel}")
-for locale in ("en", "ko"):
+for locale in ("en", "ko", "ja"):
     rel = f"Resources/{locale}.lproj/InfoPlist.strings"
     file_refs[rel] = I(f"fileref:{rel}")
 
@@ -125,12 +130,10 @@ def build_file_section() -> str:
         lines.append(
             f"\t\t{build_files[rel]} /* {Path(rel).name} in {'Sources' if rel in SOURCES else 'Resources'} */ = {{isa = PBXBuildFile; fileRef = {file_refs[rel]} /* {Path(rel).name} */; }};"
         )
-    # InfoPlist.strings variant members are resources too
-    for locale in ("en", "ko"):
-        rel = f"Resources/{locale}.lproj/InfoPlist.strings"
-        lines.append(
-            f"\t\t{I(f'buildfile:{rel}')} /* InfoPlist.strings in Resources */ = {{isa = PBXBuildFile; fileRef = {file_refs[rel]} /* InfoPlist.strings */; }};"
-        )
+    # InfoPlist.strings: ONE build file referencing the variant group.
+    lines.append(
+        f"\t\t{I('buildfile:InfoPlist.strings')} /* InfoPlist.strings in Resources */ = {{isa = PBXBuildFile; fileRef = {VARIANT_STRINGS} /* InfoPlist.strings */; }};"
+    )
     return "\n".join(lines)
 
 
@@ -140,7 +143,7 @@ def file_ref_section() -> str:
         lines.append(
             f"\t\t{file_refs[rel]} /* {Path(rel).name} */ = {{isa = PBXFileReference; lastKnownFileType = {file_type(rel)}; path = {rel}; sourceTree = \"<group>\"; }};"
         )
-    for locale in ("en", "ko"):
+    for locale in ("en", "ko", "ja"):
         rel = f"Resources/{locale}.lproj/InfoPlist.strings"
         lines.append(
             f"\t\t{file_refs[rel]} /* {locale} */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = {locale}; path = {locale}.lproj/InfoPlist.strings; sourceTree = \"<group>\"; }};"
@@ -176,7 +179,7 @@ def group_section() -> str:
         group(VIEWS_GROUP, "Views", views),
         group(COMPONENTS_GROUP, "Components", components),
         group(RESOURCES_GROUP, "Resources", resources),
-        f"\t\t{VARIANT_STRINGS} /* InfoPlist.strings */ = {{isa = PBXVariantGroup; children = (\n\t\t\t\t{file_refs['Resources/en.lproj/InfoPlist.strings']},\n\t\t\t\t{file_refs['Resources/ko.lproj/InfoPlist.strings']},\n\t\t\t); name = InfoPlist.strings; sourceTree = \"<group>\"; }};",
+        f"\t\t{VARIANT_STRINGS} /* InfoPlist.strings */ = {{isa = PBXVariantGroup; children = (\n\t\t\t\t{file_refs['Resources/en.lproj/InfoPlist.strings']},\n\t\t\t\t{file_refs['Resources/ko.lproj/InfoPlist.strings']},\n\t\t\t\t{file_refs['Resources/ja.lproj/InfoPlist.strings']},\n\t\t\t); name = InfoPlist.strings; path = Resources; sourceTree = \"<group>\"; }};",
     ]
     return "\n".join(parts)
 
@@ -298,7 +301,7 @@ def generate_pbxproj() -> str:
     src_bf = ",\n".join(f"\t\t\t\t{build_files[r]} /* {Path(r).name} */" for r in SOURCES)
     res_bf = ",\n".join(
         [f"\t\t\t\t{build_files[r]} /* {Path(r).name} */" for r in RESOURCES]
-        + [f"\t\t\t\t{I('buildfile:Resources/' + loc + '.lproj/InfoPlist.strings')} /* InfoPlist.strings */" for loc in ("en", "ko")]
+        + [f"\t\t\t\t{I('buildfile:InfoPlist.strings')} /* InfoPlist.strings */"]
     )
     return f"""// !$*UTF8*$!
 {{
@@ -369,7 +372,7 @@ def generate_pbxproj() -> str:
 			knownRegions = (
 				en,
 				ko,
-				Base,
+				ja,
 			);
 			mainGroup = {MAIN_GROUP};
 			productRefGroup = {PRODUCTS_GROUP} /* Products */;
