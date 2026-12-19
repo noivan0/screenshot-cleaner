@@ -5,6 +5,7 @@ struct ScreenshotDetailView: View {
     let item: ScreenshotItem
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
     @EnvironmentObject private var ocrService: OCRService
+    @EnvironmentObject private var store: StoreService
     @Environment(\.dismiss) private var dismiss
 
     @State private var fullImage: UIImage?
@@ -12,7 +13,8 @@ struct ScreenshotDetailView: View {
     @State private var isRecognizing = false
     @State private var showingDeleteConfirm = false
     @State private var deleteFailed = false
-    @State private var quotaError = false
+    @State private var showingPaywall = false
+    @State private var recognizeFailed = false
 
     var body: some View {
         NavigationStack {
@@ -38,12 +40,14 @@ struct ScreenshotDetailView: View {
                         Text(String(format: String(localized: "detail.size_format"), item.pixelWidth, item.pixelHeight))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
-                        Text(ocrService.category(for: item).titleKey)
-                            .font(.subheadline)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Color(.systemGray5))
-                            .clipShape(Capsule())
+                        if let category = ocrService.category(for: item) {
+                            Text(LocalizedStringKey(category.titleKey))
+                                .font(.subheadline)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color(.systemGray5))
+                                .clipShape(Capsule())
+                        }
                     }
 
                     Divider()
@@ -70,7 +74,11 @@ struct ScreenshotDetailView: View {
 
                     HStack(spacing: 12) {
                         Button(role: .destructive) {
-                            showingDeleteConfirm = true
+                            if UsageLimits.canDelete(count: 1, isPro: store.isPro) {
+                                showingDeleteConfirm = true
+                            } else {
+                                showingPaywall = true
+                            }
                         } label: {
                             Label("action.delete", systemImage: "trash")
                                 .frame(maxWidth: .infinity)
@@ -85,7 +93,7 @@ struct ScreenshotDetailView: View {
                             }
                         } label: {
                             Label(
-                                photoLibrary.isKept(item) ? "action.unkeep" : "action.keep",
+                                LocalizedStringKey(photoLibrary.isKept(item) ? "action.unkeep" : "action.keep"),
                                 systemImage: "bookmark"
                             )
                             .frame(maxWidth: .infinity)
@@ -109,11 +117,15 @@ struct ScreenshotDetailView: View {
             .alert("delete.confirm_title", isPresented: $showingDeleteConfirm) {
                 Button("action.delete", role: .destructive) {
                     Task {
-                        let ok = await photoLibrary.delete([item])
-                        if ok {
+                        switch await photoLibrary.delete([item]) {
+                        case .deleted:
+                            UsageLimits.consumeDeletions(count: 1, isPro: store.isPro)
+                            ocrService.purgeCache(for: [item.id])
                             photoLibrary.refreshAfterDeletion()
                             dismiss()
-                        } else {
+                        case .cancelled:
+                            break
+                        case .failed:
                             deleteFailed = true
                         }
                     }
@@ -125,8 +137,11 @@ struct ScreenshotDetailView: View {
             .alert("delete.failed", isPresented: $deleteFailed) {
                 Button("action.ok", role: .cancel) {}
             }
-            .alert("ocr.quota_exceeded", isPresented: $quotaError) {
+            .alert("ocr.failed", isPresented: $recognizeFailed) {
                 Button("action.ok", role: .cancel) {}
+            }
+            .sheet(isPresented: $showingPaywall) {
+                PaywallView()
             }
         }
     }
@@ -136,10 +151,8 @@ struct ScreenshotDetailView: View {
         defer { isRecognizing = false }
         do {
             ocrText = try await ocrService.recognize(item)
-        } catch OCRError.quotaExceeded {
-            quotaError = true
         } catch {
-            ocrText = nil
+            recognizeFailed = true
         }
     }
 }
