@@ -2,6 +2,13 @@ import Foundation
 import Photos
 import UIKit
 
+/// 삭제 결과. 시스템 확인창 취소와 실제 실패를 구분한다.
+enum DeleteResult {
+    case deleted
+    case cancelled
+    case failed
+}
+
 /// 사진첩 접근 + 스크린샷 목록 + 썸네일 + 삭제 + 보관 표시.
 /// 전부 온디바이스. 사진 데이터를 서버로 보내지 않는다.
 @MainActor
@@ -22,6 +29,7 @@ final class PhotoLibraryService: ObservableObject {
     private let imageManager = PHImageManager.default()
     private let thumbnailCache = NSCache<NSString, UIImage>()
     private var sizeMeasurementTask: Task<Void, Never>?
+    private var sizeGeneration = 0
 
     init() {
         if let saved = UserDefaults.standard.array(forKey: keptKey) as? [String] {
@@ -65,9 +73,11 @@ final class PhotoLibraryService: ObservableObject {
     // MARK: - 썸네일
 
     func thumbnail(for item: ScreenshotItem, size: CGSize) async -> UIImage? {
-        let key = item.id as NSString
+        let key = "\(item.id)_\(Int(size.width))x\(Int(size.height))" as NSString
         if let cached = thumbnailCache.object(forKey: key) { return cached }
+        let cache = thumbnailCache
         return await withCheckedContinuation { continuation in
+            let once = OnceResume<UIImage?>(continuation)
             let options = PHImageRequestOptions()
             options.deliveryMode = .opportunistic
             options.resizeMode = .fast
@@ -77,11 +87,15 @@ final class PhotoLibraryService: ObservableObject {
                 targetSize: size,
                 contentMode: .aspectFill,
                 options: options
-            ) { image, _ in
+            ) { image, info in
+                // opportunistic은 degraded -> 최종본 순으로 여러 번 온다.
+                // degraded는 캐싱도 resume도 하지 않고 최종본을 기다린다.
+                let degraded = (info?[PHImageResultIsDegradedKey] as? NSNumber)?.boolValue ?? false
+                if degraded { return }
                 if let image {
-                    self.thumbnailCache.setObject(image, forKey: key)
+                    cache.setObject(image, forKey: key)
                 }
-                continuation.resume(returning: image)
+                once.resume(image)
             }
         }
     }
@@ -89,6 +103,7 @@ final class PhotoLibraryService: ObservableObject {
     /// 상세 화면용 원본에 가까운 이미지.
     func fullImage(for item: ScreenshotItem) async -> UIImage? {
         await withCheckedContinuation { continuation in
+            let once = OnceResume<UIImage?>(continuation)
             let options = PHImageRequestOptions()
             options.deliveryMode = .highQualityFormat
             options.isNetworkAccessAllowed = false
@@ -98,7 +113,7 @@ final class PhotoLibraryService: ObservableObject {
                 contentMode: .aspectFit,
                 options: options
             ) { image, _ in
-                continuation.resume(returning: image)
+                once.resume(image)
             }
         }
     }
@@ -110,31 +125,38 @@ final class PhotoLibraryService: ObservableObject {
     /// 중간 합계를 published로 갱신해 화면에 "계산 중" 상태를 보여준다.
     private func measureTotalSize() {
         sizeMeasurementTask?.cancel()
+        sizeGeneration += 1
+        let generation = sizeGeneration
         totalBytes = 0
         isMeasuringSize = true
         let items = screenshots
         sizeMeasurementTask = Task {
             var total: Int64 = 0
             for item in items {
-                if Task.isCancelled { break }
+                if Task.isCancelled || generation != self.sizeGeneration { return }
                 if let bytes = await self.originalDataLength(for: item.asset) {
                     total += bytes
-                    self.totalBytes = total
+                    if generation == self.sizeGeneration {
+                        self.totalBytes = total
+                    }
                 }
             }
-            self.isMeasuringSize = false
+            if generation == self.sizeGeneration {
+                self.isMeasuringSize = false
+            }
         }
     }
 
     private func originalDataLength(for asset: PHAsset) async -> Int64? {
         await withCheckedContinuation { continuation in
+            let once = OnceResume<Int64?>(continuation)
             let options = PHImageRequestOptions()
             options.version = .original
             options.deliveryMode = .highQualityFormat
             options.isNetworkAccessAllowed = false
             options.isSynchronous = false
             imageManager.requestImageDataAndOrientation(for: asset, options: options) { data, _, _, _ in
-                continuation.resume(returning: data.map { Int64($0.count) })
+                once.resume(data.map { Int64($0.count) })
             }
         }
     }
@@ -154,9 +176,9 @@ final class PhotoLibraryService: ObservableObject {
     }
 
     /// 사진첩에서 실제로 삭제한다. iOS가 시스템 확인창을 띄운다.
-    /// - Returns: 삭제 성공 여부.
-    func delete(_ items: [ScreenshotItem]) async -> Bool {
-        guard !items.isEmpty else { return false }
+    /// 확인창에서 취소하면 .cancelled(실패 알림을 띄우지 않는다).
+    func delete(_ items: [ScreenshotItem]) async -> DeleteResult {
+        guard !items.isEmpty else { return .failed }
         let assets = items.map { $0.asset } as NSArray
         do {
             try await PHPhotoLibrary.shared().performChanges {
@@ -165,9 +187,14 @@ final class PhotoLibraryService: ObservableObject {
             let deletedIDs = Set(items.map { $0.id })
             screenshots.removeAll { deletedIDs.contains($0.id) }
             keptIdentifiers.subtract(deletedIDs)
-            return true
+            return .deleted
         } catch {
-            return false
+            let nsError = error as NSError
+            if nsError.domain == PHPhotosErrorDomain,
+               nsError.code == 3072 // PHPhotosErrorUserCancelled {
+                return .cancelled
+            }
+            return .failed
         }
     }
 
