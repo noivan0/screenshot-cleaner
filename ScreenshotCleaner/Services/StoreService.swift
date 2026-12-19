@@ -42,14 +42,14 @@ final class StoreService: ObservableObject {
     func lifetimePriceText() -> String? {
         #if DEBUG
         // 데모 캡처 전용. 릴리스에서는 실제 스토어 가격만 표시한다.
-        if DemoSeed.isEnabled && lifetimeProduct == nil { return "$39.99" }
+        if DemoSeed.isEnabled && lifetimeProduct == nil { return Locale.current.language.languageCode?.identifier == "ko" ? "₩49,000" : "$39.99" }
         #endif
         return lifetimeProduct?.displayPrice
     }
 
     func yearlyPriceText() -> String? {
         #if DEBUG
-        if DemoSeed.isEnabled && yearlyProduct == nil { return "$19.99" }
+        if DemoSeed.isEnabled && yearlyProduct == nil { return Locale.current.language.languageCode?.identifier == "ko" ? "₩29,000" : "$19.99" }
         #endif
         return yearlyProduct?.displayPrice
     }
