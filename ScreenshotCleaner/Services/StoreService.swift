@@ -8,8 +8,8 @@ import StoreKit
 @MainActor
 final class StoreService: ObservableObject {
     /// App Store Connect 상품 ID.
-    static let lifetimeProductID = "com.kimdoosi.sift.pro.lifetime"
-    static let yearlyProductID = "com.kimdoosi.sift.pro.yearly"
+    static let lifetimeProductID = "com.kimdoosi.sievly.pro.lifetime"
+    static let yearlyProductID = "com.kimdoosi.sievly.pro.yearly"
 
     @Published private(set) var products: [Product] = []
     @Published private(set) var isPro = false
