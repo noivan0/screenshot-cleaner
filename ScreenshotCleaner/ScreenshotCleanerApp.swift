@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sift — 스크린샷 찾기·비우기·보관
+/// Sievly — 스크린샷 찾기·비우기·보관
 /// 전부 온디바이스: PhotoKit + Vision OCR. 계정·서버·광고·분석 SDK 없음.
 /// 개인정보 라벨: Data Not Collected.
 @main
