@@ -28,6 +28,7 @@ final class OCRService: ObservableObject {
     @Published private(set) var lastIndexFailureCount = 0
 
     private var cache: [String: String] = [:]
+    private var categoryCache: [String: ScreenshotCategory] = [:]
     private var inFlight: [String: Task<String, Error>] = [:]
     private let cacheURL: URL
 
@@ -72,8 +73,11 @@ final class OCRService: ObservableObject {
 
     /// 미색인이면 nil(분류 없음). "기타"로 오염시키지 않는다.
     func category(for item: ScreenshotItem) -> ScreenshotCategory? {
+        if let cached = categoryCache[item.id] { return cached }
         guard let text = cache[item.id] else { return nil }
-        return ScreenshotCategory.detect(from: text)
+        let category = ScreenshotCategory.detect(from: text)
+        categoryCache[item.id] = category
+        return category
     }
 
     /// 캐시된 텍스트에서 검색어를 찾는다. 대소문자 무시.
@@ -82,15 +86,18 @@ final class OCRService: ObservableObject {
         guard !needle.isEmpty else { return [] }
         return items.filter { item in
             guard let text = cache[item.id] else { return false }
-            return text.range(of: needle, options: .caseInsensitive) != nil
+            return PureLogic.matches(text: text, query: needle)
         }
     }
 
     /// 삭제된 항목의 OCR 텍스트를 캐시에서 지운다(민감정보 잔존 방지).
     func purgeCache(for identifiers: [String]) {
         var changed = false
-        for id in identifiers where cache.removeValue(forKey: id) != nil {
-            changed = true
+        for id in identifiers {
+            categoryCache.removeValue(forKey: id)
+            if cache.removeValue(forKey: id) != nil {
+                changed = true
+            }
         }
         if changed {
             indexedCount = cache.count
@@ -101,25 +108,45 @@ final class OCRService: ObservableObject {
     // MARK: - 인식
 
     /// 스크린샷 1장을 OCR한다. 무료 무제한, 동시 중복 호출은 합친다.
-    func recognize(_ item: ScreenshotItem) async throws -> String {
+    /// - Parameter allowNetwork: 사용자가 직접 연 사진이면 iCloud 원본
+    ///   다운로드까지 허용한다. 일괄 색인에서는 끈다(대량 다운로드 방지).
+    func recognize(_ item: ScreenshotItem, allowNetwork: Bool = false) async throws -> String {
         if let cached = cache[item.id] { return cached }
         if let task = inFlight[item.id] { return try await task.value }
-        let task = Task { try await self.performRecognize(item) }
+        let task = Task {
+            try await self.performRecognize(item, allowNetwork: allowNetwork)
+        }
         inFlight[item.id] = task
         defer { inFlight[item.id] = nil }
         return try await task.value
     }
 
-    private func performRecognize(_ item: ScreenshotItem) async throws -> String {
-        let data = await requestOriginalImageData(for: item.asset)
+    private func performRecognize(
+        _ item: ScreenshotItem,
+        allowNetwork: Bool
+    ) async throws -> String {
+        let data: Data?
+        if let demoData = item.demoImageData {
+            data = demoData
+        } else if let asset = item.asset {
+            data = await requestOriginalImageData(
+                for: asset,
+                allowNetwork: allowNetwork
+            )
+        } else {
+            data = nil
+        }
         guard let data else { throw OCRError.noImageData }
         // Vision 동기 perform은 메인 스레드 밖에서 실행한다.
         let text = try await Task.detached(priority: .userInitiated) {
             try Self.recognizeTextSync(in: data)
         }.value
         cache[item.id] = text
+        categoryCache.removeValue(forKey: item.id)
         indexedCount = cache.count
-        saveCache()
+        // 일괄 색인 중에는 매 장마다 전체 캐시를 다시 쓰지 않는다.
+        // indexAll이 일정 간격과 마지막에 저장한다.
+        if !isIndexing { saveCache() }
         return text
     }
 
@@ -147,19 +174,24 @@ final class OCRService: ObservableObject {
             }
             processed += 1
             indexProgress = Double(processed) / Double(pending.count)
+            if processed % 25 == 0 { saveCache() }
         }
+        saveCache()
         lastIndexFailureCount = failures
     }
 
     // MARK: - 내부
 
-    private func requestOriginalImageData(for asset: PHAsset) async -> Data? {
+    private func requestOriginalImageData(
+        for asset: PHAsset,
+        allowNetwork: Bool
+    ) async -> Data? {
         await withCheckedContinuation { continuation in
             let once = OnceResume<Data?>(continuation)
             let options = PHImageRequestOptions()
             options.version = .original
             options.deliveryMode = .highQualityFormat
-            options.isNetworkAccessAllowed = false
+            options.isNetworkAccessAllowed = allowNetwork
             PHImageManager.default().requestImageDataAndOrientation(
                 for: asset, options: options
             ) { data, _, _, _ in
@@ -172,7 +204,14 @@ final class OCRService: ObservableObject {
     private nonisolated static func recognizeTextSync(in imageData: Data) throws -> String {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
-        request.recognitionLanguages = ["ko-KR", "en-US", "ja-JP"]
+        let supported = (try? VNRecognizeTextRequest
+            .supportedRecognitionLanguages(for: .accurate, revision: VNRecognizeTextRequestRevision3)) ?? []
+        let languages = PureLogic.ocrLanguages(
+            preferred: Locale.preferredLanguages,
+            supported: supported
+        )
+        request.recognitionLanguages = languages.isEmpty
+            ? ["ko-KR", "en-US", "ja-JP"] : languages
         request.usesLanguageCorrection = true
         let handler = VNImageRequestHandler(data: imageData, options: [:])
         do {
@@ -185,6 +224,17 @@ final class OCRService: ObservableObject {
             .compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: "\n")
     }
+
+    #if DEBUG
+    /// 데모 시드 전용: 데모 항목의 OCR 텍스트를 캐시에 채운다(저장 안 함).
+    func seedDemoCache(_ texts: [String: String]) {
+        for (id, text) in texts {
+            cache[id] = text
+            categoryCache.removeValue(forKey: id)
+        }
+        indexedCount = cache.count
+    }
+    #endif
 }
 
 /// continuation을 정확히 1회만 resume하는 가드.

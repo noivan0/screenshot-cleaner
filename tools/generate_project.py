@@ -13,6 +13,8 @@ PROJ = APP_DIR / "ScreenshotCleaner.xcodeproj"
 
 BUNDLE_ID = "com.kimdoosi.screenshotcleaner"
 TARGET = "ScreenshotCleaner"
+TEST_TARGET = "ScreenshotCleanerTests"
+TEST_SOURCES = ["PureLogicTests.swift"]  # Tests/ 아래
 
 
 def uid(seed: str) -> str:
@@ -22,6 +24,7 @@ def uid(seed: str) -> str:
 # ---------------------------------------------------------------- files
 SOURCES = [
     "ScreenshotCleanerApp.swift",
+    "DemoSeed.swift",
     "Models/ScreenshotItem.swift",
     "Models/ScreenshotCategory.swift",
     "Services/PhotoLibraryService.swift",
@@ -94,6 +97,17 @@ PROJ_DEBUG = I("config:project:Debug")
 PROJ_RELEASE = I("config:project:Release")
 TARGET_DEBUG = I("config:target:Debug")
 TARGET_RELEASE = I("config:target:Release")
+TESTS_GROUP = I("group:Tests")
+TEST_TARGET_OBJ = I("target:ScreenshotCleanerTests")
+TEST_PRODUCT_REF = I("fileref:ScreenshotCleanerTests.xctest")
+TEST_SOURCES_PHASE = I("phase:TestSources")
+TEST_FRAMEWORKS_PHASE = I("phase:TestFrameworks")
+TEST_RESOURCES_PHASE = I("phase:TestResources")
+TEST_CONFIG_LIST = I("configlist:testtarget")
+TEST_DEBUG = I("config:testtarget:Debug")
+TEST_RELEASE = I("config:testtarget:Release")
+TEST_DEPENDENCY = I("dependency:test->app")
+TEST_PROXY = I("proxy:test->app")
 
 build_files = {}
 file_refs = {}
@@ -103,6 +117,11 @@ for rel in SOURCES + RESOURCES:
 for locale in ("en", "ko", "ja"):
     rel = f"Resources/{locale}.lproj/InfoPlist.strings"
     file_refs[rel] = I(f"fileref:{rel}")
+test_build_files = {}
+test_file_refs = {}
+for rel in TEST_SOURCES:
+    test_file_refs[rel] = I(f"fileref:Tests/{rel}")
+    test_build_files[rel] = I(f"buildfile:Tests/{rel}")
 
 groups = {
     "main": MAIN_GROUP,
@@ -131,6 +150,10 @@ def build_file_section() -> str:
         lines.append(
             f"\t\t{build_files[rel]} /* {Path(rel).name} in {'Sources' if rel in SOURCES else 'Resources'} */ = {{isa = PBXBuildFile; fileRef = {file_refs[rel]} /* {Path(rel).name} */; }};"
         )
+    for rel in TEST_SOURCES:
+        lines.append(
+            f"\t\t{test_build_files[rel]} /* {rel} in Sources */ = {{isa = PBXBuildFile; fileRef = {test_file_refs[rel]} /* {rel} */; }};"
+        )
     # InfoPlist.strings: ONE build file referencing the variant group.
     lines.append(
         f"\t\t{I('buildfile:InfoPlist.strings')} /* InfoPlist.strings in Resources */ = {{isa = PBXBuildFile; fileRef = {VARIANT_STRINGS} /* InfoPlist.strings */; }};"
@@ -149,6 +172,13 @@ def file_ref_section() -> str:
         lines.append(
             f"\t\t{file_refs[rel]} /* {locale} */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = {locale}; path = {locale}.lproj/InfoPlist.strings; sourceTree = \"<group>\"; }};"
         )
+    for rel in TEST_SOURCES:
+        lines.append(
+            f"\t\t{test_file_refs[rel]} /* {rel} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = {rel}; sourceTree = \"<group>\"; }};"
+        )
+    lines.append(
+        f"\t\t{TEST_PRODUCT_REF} /* ScreenshotCleanerTests.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ScreenshotCleanerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};"
+    )
     lines.append(
         f"\t\t{PRODUCT_REF} /* ScreenshotCleaner.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScreenshotCleaner.app; sourceTree = BUILT_PRODUCTS_DIR; }};"
     )
@@ -164,7 +194,7 @@ def group_section() -> str:
             f"name = {q(name)}; {path_line}sourceTree = \"<group>\"; }};"
         )
 
-    src_children = [file_refs["ScreenshotCleanerApp.swift"], MODELS_GROUP, SERVICES_GROUP, VIEWS_GROUP, CORE_GROUP, RESOURCES_GROUP]
+    src_children = [file_refs["ScreenshotCleanerApp.swift"], file_refs["DemoSeed.swift"], MODELS_GROUP, SERVICES_GROUP, VIEWS_GROUP, CORE_GROUP, RESOURCES_GROUP]
     core = [file_refs[r] for r in SOURCES if r.startswith("Core/")]
     models = [file_refs[r] for r in SOURCES if r.startswith("Models/")]
     services = [file_refs[r] for r in SOURCES if r.startswith("Services/")]
@@ -173,8 +203,9 @@ def group_section() -> str:
     resources = [file_refs[r] for r in RESOURCES] + [VARIANT_STRINGS]
 
     parts = [
-        group(MAIN_GROUP, "ScreenshotCleaner", [APP_GROUP, PRODUCTS_GROUP]),
-        group(PRODUCTS_GROUP, "Products", [PRODUCT_REF]),
+        group(MAIN_GROUP, "ScreenshotCleaner", [APP_GROUP, TESTS_GROUP, PRODUCTS_GROUP]),
+        group(PRODUCTS_GROUP, "Products", [PRODUCT_REF, TEST_PRODUCT_REF]),
+        group(TESTS_GROUP, "Tests", [test_file_refs[r] for r in TEST_SOURCES], path="Tests"),
         group(APP_GROUP, "ScreenshotCleaner", src_children, path="ScreenshotCleaner"),
         group(MODELS_GROUP, "Models", models),
         group(SERVICES_GROUP, "Services", services),
@@ -285,6 +316,23 @@ def config_section() -> str:
     target_debug.update({"DEBUG_INFORMATION_FORMAT": "dwarf"})
     target_release = dict(target_common)
     target_release.update({"DEBUG_INFORMATION_FORMAT": "dwarf-with-dsym"})
+    test_common = {
+        "BUNDLE_LOADER": "$(TEST_HOST)",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
+        "LD_RUNPATH_SEARCH_PATHS": [
+            "$(inherited)", "@executable_path/Frameworks",
+            "@loader_path/Frameworks",
+        ],
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": BUNDLE_ID + "Tests",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1,2",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/ScreenshotCleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ScreenshotCleaner",
+    }
 
     def cfg(cid, name, settings):
         return (
@@ -297,11 +345,16 @@ def config_section() -> str:
         cfg(PROJ_RELEASE, "Release", proj_release),
         cfg(TARGET_DEBUG, "Debug", target_debug),
         cfg(TARGET_RELEASE, "Release", target_release),
+        cfg(TEST_DEBUG, "Debug", test_common),
+        cfg(TEST_RELEASE, "Release", test_common),
     ])
 
 
 def generate_pbxproj() -> str:
     src_bf = ",\n".join(f"\t\t\t\t{build_files[r]} /* {Path(r).name} */" for r in SOURCES)
+    test_src_bf = ",\n".join(
+        f"\t\t\t\t{test_build_files[r]} /* {r} */" for r in TEST_SOURCES
+    )
     res_bf = ",\n".join(
         [f"\t\t\t\t{build_files[r]} /* {Path(r).name} */" for r in RESOURCES]
         + [f"\t\t\t\t{I('buildfile:InfoPlist.strings')} /* InfoPlist.strings */"]
@@ -322,8 +375,25 @@ def generate_pbxproj() -> str:
 {file_ref_section()}
 /* End PBXFileReference section */
 
+/* Begin PBXContainerItemProxy section */
+		{TEST_PROXY} /* PBXContainerItemProxy */ = {{
+			isa = PBXContainerItemProxy;
+			containerPortal = {PBX_PROJECT} /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = {TARGET_OBJ};
+			remoteInfo = {TARGET};
+		}};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		{FRAMEWORKS_PHASE} /* Frameworks */ = {{
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
+		{TEST_FRAMEWORKS_PHASE} /* Frameworks */ = {{
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -354,7 +424,33 @@ def generate_pbxproj() -> str:
 			productReference = {PRODUCT_REF} /* {TARGET}.app */;
 			productType = "com.apple.product-type.application";
 		}};
+		{TEST_TARGET_OBJ} /* {TEST_TARGET} */ = {{
+			isa = PBXNativeTarget;
+			buildConfigurationList = {TEST_CONFIG_LIST} /* Build configuration list for PBXNativeTarget "{TEST_TARGET}" */;
+			buildPhases = (
+				{TEST_SOURCES_PHASE} /* Sources */,
+				{TEST_FRAMEWORKS_PHASE} /* Frameworks */,
+				{TEST_RESOURCES_PHASE} /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				{TEST_DEPENDENCY} /* PBXTargetDependency */,
+			);
+			name = {TEST_TARGET};
+			productName = {TEST_TARGET};
+			productReference = {TEST_PRODUCT_REF} /* {TEST_TARGET}.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		}};
 /* End PBXNativeTarget section */
+
+/* Begin PBXTargetDependency section */
+		{TEST_DEPENDENCY} /* PBXTargetDependency */ = {{
+			isa = PBXTargetDependency;
+			target = {TARGET_OBJ} /* {TARGET} */;
+			targetProxy = {TEST_PROXY} /* PBXContainerItemProxy */;
+		}};
+/* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
 		{PBX_PROJECT} /* Project object */ = {{
@@ -365,6 +461,10 @@ def generate_pbxproj() -> str:
 				TargetAttributes = {{
 					{TARGET_OBJ} = {{
 						CreatedOnToolsVersion = 16.0;
+					}};
+					{TEST_TARGET_OBJ} = {{
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = {TARGET_OBJ};
 					}};
 				}};
 			}};
@@ -383,6 +483,7 @@ def generate_pbxproj() -> str:
 			projectRoot = "";
 			targets = (
 				{TARGET_OBJ} /* {TARGET} */,
+				{TEST_TARGET_OBJ} /* {TEST_TARGET} */,
 			);
 		}};
 /* End PBXProject section */
@@ -396,6 +497,13 @@ def generate_pbxproj() -> str:
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
+		{TEST_RESOURCES_PHASE} /* Resources */ = {{
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -404,6 +512,14 @@ def generate_pbxproj() -> str:
 			buildActionMask = 2147483647;
 			files = (
 {src_bf},
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
+		{TEST_SOURCES_PHASE} /* Sources */ = {{
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+{test_src_bf},
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
@@ -432,6 +548,15 @@ def generate_pbxproj() -> str:
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		}};
+		{TEST_CONFIG_LIST} /* Build configuration list for PBXNativeTarget "{TEST_TARGET}" */ = {{
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				{TEST_DEBUG} /* Debug */,
+				{TEST_RELEASE} /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		}};
 /* End XCConfigurationList section */
 	}};
 	rootObject = {PBX_PROJECT} /* Project object */;
@@ -446,6 +571,15 @@ def generate_scheme() -> str:
         f'               BlueprintIdentifier = "{TARGET_OBJ}"\n'
         f'               BuildableName = "ScreenshotCleaner.app"\n'
         f'               BlueprintName = "ScreenshotCleaner"\n'
+        f'               ReferencedContainer = "container:ScreenshotCleaner.xcodeproj">\n'
+        f'            </BuildableReference>'
+    )
+    test_ref = (
+        f'<BuildableReference\n'
+        f'               BuildableIdentifier = "primary"\n'
+        f'               BlueprintIdentifier = "{TEST_TARGET_OBJ}"\n'
+        f'               BuildableName = "ScreenshotCleanerTests.xctest"\n'
+        f'               BlueprintName = "ScreenshotCleanerTests"\n'
         f'               ReferencedContainer = "container:ScreenshotCleaner.xcodeproj">\n'
         f'            </BuildableReference>'
     )
@@ -466,6 +600,14 @@ def generate_scheme() -> str:
             buildForAnalyzing = "YES">
             {ref}
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "NO"
+            buildForProfiling = "NO"
+            buildForArchiving = "NO"
+            buildForAnalyzing = "YES">
+            {test_ref}
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction
@@ -474,6 +616,11 @@ def generate_scheme() -> str:
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            {test_ref}
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

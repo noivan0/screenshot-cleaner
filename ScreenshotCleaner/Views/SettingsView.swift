@@ -34,6 +34,12 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("settings.about_title") {
+                    Text("settings.about_body")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("settings.storage_title") {
                     HStack {
                         Text("settings.screenshots")
@@ -47,10 +53,10 @@ struct SettingsView: View {
                     Text("settings.privacy_body")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    if let privacyURL = URL(string: "https://kimdoosi.com/sift/privacy") {
+                    if let privacyURL = URL(string: "https://kimdoosi.com/sievly/privacy") {
                         Link("paywall.privacy_policy", destination: privacyURL)
                     }
-                    if let termsURL = URL(string: "https://kimdoosi.com/sift/terms") {
+                    if let termsURL = URL(string: "https://kimdoosi.com/sievly/terms") {
                         Link("paywall.terms", destination: termsURL)
                     }
                 }

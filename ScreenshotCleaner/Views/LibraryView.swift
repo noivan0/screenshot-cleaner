@@ -1,3 +1,4 @@
+import Photos
 import SwiftUI
 import UIKit
 
@@ -106,11 +107,20 @@ struct LibraryView: View {
                 }
 
                 if photoLibrary.authorization == .limited {
-                    Text("library.limited_note")
+                    HStack(spacing: 8) {
+                        Text("library.limited_note")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("library.limited_change") {
+                            presentLimitedLibraryPicker()
+                        }
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal)
-                        .padding(.bottom, 4)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 4)
                 }
 
                 if photoLibrary.authorization != .authorized &&
@@ -146,8 +156,13 @@ struct LibraryView: View {
                         Image(systemName: "checkmark.circle")
                             .font(.largeTitle)
                             .foregroundStyle(.secondary)
-                        Text("library.empty")
-                            .foregroundStyle(.secondary)
+                        Text(LocalizedStringKey(
+                            photoLibrary.screenshots.isEmpty
+                                ? "library.empty" : "library.empty_filtered"
+                        ))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal)
                     }
                     .padding()
                     Spacer()
@@ -234,6 +249,17 @@ struct LibraryView: View {
                 await photoLibrary.loadScreenshots()
             }
         }
+    }
+
+    /// 제한된 접근에서 선택한 사진을 다시 고르는 시스템 화면.
+    private func presentLimitedLibraryPicker() {
+        guard let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive }),
+              let root = scene.windows.first(where: { $0.isKeyWindow })?
+                .rootViewController
+        else { return }
+        PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: root)
     }
 
     private func toggleSelection(_ item: ScreenshotItem) {

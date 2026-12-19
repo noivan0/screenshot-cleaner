@@ -1,11 +1,10 @@
-# iOS 빌드 — Mac 없이 GitHub Actions macOS 러너로 빌드한다.
+# iOS 빌드+단위테스트 — Mac 없이 GitHub Actions macOS 러너로 검증한다.
 #
-# 비용: GitHub Free 플랜은 비공개 레포에 월 $12 상당의 컴퓨트 포함.
-# macOS 러너는 분당 $0.062라 월 약 193분까지 무료. 공개 레포는 무료·무제한.
-# 이 워크플로우는 분을 아끼기 위해
-#  - 트리거를 main 푸시 + 수동 실행(workflow_dispatch)만으로 제한하고
-#  - 동시에 실행 중인 이전 빌드를 취소한다 (concurrency: cancel-in-progress).
-# 서명은 하지 않는다 (CODE_SIGNING_ALLOWED=NO). 시뮬레이터 빌드만 검증한다.
+# 비용: 공개 레포는 무료·무제한. 동시 실행 중인 이전 빌드는 취소한다.
+# 서명은 하지 않는다 (CODE_SIGNING_ALLOWED=NO).
+# - 빌드: generic/platform=iOS Simulator (기기 무관 컴파일 검증)
+# - 테스트: xcodebuild test는 실제 시뮬레이터가 필요해, 러너에 있는
+#   iPhone 시뮬레이터 1대를 골라 그 UDID로 실행한다.
 # 실기기·TestFlight·스토어 업로드는 Apple 개발자 프로그램 가입($99/년) 이후
 # 별도 워크플로우(서명 단계)에서 다룬다.
 name: iOS Build
@@ -21,7 +20,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build (Simulator, unsigned)
+    name: Build + Unit Tests (Simulator, unsigned)
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -41,3 +40,33 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devices in data["devices"].items():
+              if "iOS" not in runtime:
+                  continue
+              for device in devices:
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      candidates.append((runtime, device["name"], device["udid"]))
+          candidates.sort()
+          print(candidates[-1][2])
+          ')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices | grep "$UDID"
+
+      - name: Run unit tests
+        run: |
+          xcodebuild \
+            -project ScreenshotCleaner.xcodeproj \
+            -scheme ScreenshotCleaner \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            test

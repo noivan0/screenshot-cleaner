@@ -1,4 +1,5 @@
 import CryptoKit
+import ImageIO
 import Foundation
 import LocalAuthentication
 import Photos
@@ -37,6 +38,10 @@ final class VaultService: ObservableObject {
     enum VaultError: Error, Equatable {
         case locked
         case authenticationFailed
+        /// 사용자가 인증을 취소함. 오류 알림을 띄우지 않는다.
+        case authenticationCancelled
+        /// 기기 암호가 없어 잠금을 걸 수 없음.
+        case passcodeNotSet
         case keychainFailed(status: OSStatus)
         case verificationFailed
         case corruptedItem
@@ -46,9 +51,14 @@ final class VaultService: ObservableObject {
 
     @Published private(set) var isUnlocked = false
     @Published private(set) var items: [VaultItem] = []
+    #if DEBUG
+    /// 데모 시드 전용 메모리 이미지. 파일·Keychain을 건드리지 않는다.
+    private var demoImages: [UUID: Data] = [:]
+    private var isDemoSeeded = false
+    #endif
 
     private let fileManager = FileManager.default
-    private let keychainService = "com.kimdoosi.sift.vault"
+    private let keychainService = "com.kimdoosi.sievly.vault"
     private let keychainAccount = "vault-master-key"
 
     // MARK: - 저장 위치
@@ -90,32 +100,50 @@ final class VaultService: ObservableObject {
     /// 키 자체에는 생체 접근제어를 걸지 않는다 — 얼굴 재등록으로 키가 무효화되면
     /// 보관함 전체를 잃기 때문이다. 대신 이 세션 게이트 + 기기 잠금 상태
     /// (WhenUnlockedThisDeviceOnly)로 보호한다.
+    ///
+    /// 정책은 .deviceOwnerAuthentication 하나로 쓴다: 생체인증이 되면 먼저
+    /// 시도하고, 실패·취소하면 기기 암호 입력으로 넘어간다.
+    /// (.deviceOwnerAuthenticationWithBiometrics는 "기기 암호 사용" 버튼을
+    /// 눌러도 암호 입력이 뜨지 않고 userFallback 오류만 돌아온다.)
     func unlock() async throws {
         if isUnlocked { return }
         let context = LAContext()
-        context.localizedFallbackTitle = String(localized: "vault.use_passcode")
         var authError: NSError?
-        let policy: LAPolicy
-        if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &authError) {
-            policy = .deviceOwnerAuthenticationWithBiometrics
-        } else {
-            // 생체인증이 없거나 꺼져 있으면 기기 암호로 확인한다.
-            policy = .deviceOwnerAuthentication
-        }
-        let reason = String(localized: "vault.unlock_reason")
-        let success: Bool
-        do {
-            success = try await context.evaluatePolicy(policy, localizedReason: reason)
-        } catch {
+        guard context.canEvaluatePolicy(
+            .deviceOwnerAuthentication, error: &authError
+        ) else {
+            if authError?.code == LAError.passcodeNotSet.rawValue {
+                throw VaultError.passcodeNotSet
+            }
             throw VaultError.authenticationFailed
         }
-        guard success else { throw VaultError.authenticationFailed }
+        let reason = String(localized: "vault.unlock_reason")
+        do {
+            let success = try await context.evaluatePolicy(
+                .deviceOwnerAuthentication,
+                localizedReason: reason
+            )
+            guard success else { throw VaultError.authenticationFailed }
+        } catch let error as LAError {
+            switch error.code {
+            case .userCancel, .systemCancel, .appCancel:
+                throw VaultError.authenticationCancelled
+            case .passcodeNotSet:
+                throw VaultError.passcodeNotSet
+            default:
+                throw VaultError.authenticationFailed
+            }
+        }
         items = try loadMetadata()
         isUnlocked = true
     }
 
     /// 잠그면 메모리에서 항목 목록을 비운다.
     func lock() {
+        #if DEBUG
+        // 데모 시드는 인증 없이 다시 열 수 없어 잠그지 않는다.
+        if isDemoSeeded { return }
+        #endif
         isUnlocked = false
         items = []
     }
@@ -124,13 +152,14 @@ final class VaultService: ObservableObject {
 
     /// 이미지 데이터를 금고에 복사한다. 원본 삭제는 하지 않는다.
     /// 저장 후 다시 읽어 복호화·해시가 맞을 때만 메타에 기록하고 반환한다.
+    /// 암호화·검증은 큰 사진에서도 화면이 멈추지 않게 백그라운드에서 한다.
     @discardableResult
     func add(
         imageData: Data,
         originalLocalIdentifier: String?,
         pixelWidth: Int,
         pixelHeight: Int
-    ) throws -> VaultItem {
+    ) async throws -> VaultItem {
         guard isUnlocked else { throw VaultError.locked }
         let key = try loadOrCreateKey()
         let item = VaultItem(
@@ -142,21 +171,25 @@ final class VaultService: ObservableObject {
             pixelWidth: pixelWidth,
             pixelHeight: pixelHeight
         )
-        let sealed = try AES.GCM.seal(imageData, using: key)
-        guard let combined = sealed.combined else { throw VaultError.ioFailed }
         let fileURL = try vaultDirectory().appendingPathComponent(item.fileName)
         do {
-            try combined.write(
-                to: fileURL,
-                options: [.atomic, .completeFileProtection]
-            )
-            // 검증: 방금 쓴 파일을 다시 읽어 복호화하고 해시를 대조한다.
-            let written = try Data(contentsOf: fileURL)
-            let box = try AES.GCM.SealedBox(combined: written)
-            let opened = try AES.GCM.open(box, using: key)
-            guard Self.sha256Hex(opened) == item.sha256Hex else {
-                throw VaultError.verificationFailed
-            }
+            try await Task.detached(priority: .userInitiated) {
+                let sealed = try AES.GCM.seal(imageData, using: key)
+                guard let combined = sealed.combined else {
+                    throw VaultError.ioFailed
+                }
+                try combined.write(
+                    to: fileURL,
+                    options: [.atomic, .completeFileProtection]
+                )
+                // 검증: 방금 쓴 파일을 다시 읽어 복호화하고 해시를 대조한다.
+                let written = try Data(contentsOf: fileURL)
+                let box = try AES.GCM.SealedBox(combined: written)
+                let opened = try AES.GCM.open(box, using: key)
+                guard Self.sha256Hex(opened) == item.sha256Hex else {
+                    throw VaultError.verificationFailed
+                }
+            }.value
         } catch {
             try? fileManager.removeItem(at: fileURL)
             if let vaultError = error as? VaultError { throw vaultError }
@@ -182,7 +215,7 @@ final class VaultService: ObservableObject {
         guard let data = await Self.originalData(for: asset) else {
             throw VaultError.originalUnavailable
         }
-        return try add(
+        return try await add(
             imageData: data,
             originalLocalIdentifier: asset.localIdentifier,
             pixelWidth: asset.pixelWidth,
@@ -194,6 +227,9 @@ final class VaultService: ObservableObject {
 
     /// 복호화된 원본 데이터를 반환한다(내보내기·표시용). 해시까지 검증한다.
     func exportData(for item: VaultItem) throws -> Data {
+        #if DEBUG
+        if let demoData = demoImages[item.id] { return demoData }
+        #endif
         guard isUnlocked else { throw VaultError.locked }
         let key = try loadOrCreateKey()
         let fileURL = try vaultDirectory().appendingPathComponent(item.fileName)
@@ -220,8 +256,54 @@ final class VaultService: ObservableObject {
         return image
     }
 
+    /// 그리드용 썸네일. 원본 전체를 디코딩하지 않고 ImageIO로 축소해
+    /// 읽는다(큰 사진이 많아도 메모리가 튀지 않는다). 복호화·축소는
+    /// 백그라운드에서 한다.
+    func thumbnailImage(for item: VaultItem, maxPixel: Int = 360) async -> UIImage? {
+        #if DEBUG
+        if let demoData = demoImages[item.id] {
+            return Self.downsampledImage(from: demoData, maxPixel: maxPixel)
+        }
+        #endif
+        guard isUnlocked,
+              let key = try? loadOrCreateKey(),
+              let fileURL = try? vaultDirectory()
+                .appendingPathComponent(item.fileName)
+        else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            guard let combined = try? Data(contentsOf: fileURL),
+                  let box = try? AES.GCM.SealedBox(combined: combined),
+                  let opened = try? AES.GCM.open(box, using: key)
+            else { return nil }
+            return Self.downsampledImage(from: opened, maxPixel: maxPixel)
+        }.value
+    }
+
+    private nonisolated static func downsampledImage(
+        from data: Data,
+        maxPixel: Int
+    ) -> UIImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+        ]
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let cgImage = CGImageSourceCreateThumbnailAtIndex(
+                source, 0, options as CFDictionary
+              )
+        else { return UIImage(data: data) }
+        return UIImage(cgImage: cgImage)
+    }
+
     /// 금고 안의 복사본만 지운다. 사진첩 원본과는 무관하다.
     func delete(_ item: VaultItem) throws {
+        #if DEBUG
+        if demoImages.removeValue(forKey: item.id) != nil {
+            items.removeAll { $0.id == item.id }
+            return
+        }
+        #endif
         guard isUnlocked else { throw VaultError.locked }
         let fileURL = try vaultDirectory().appendingPathComponent(item.fileName)
         try? fileManager.removeItem(at: fileURL)
@@ -261,6 +343,28 @@ final class VaultService: ObservableObject {
         }
         try combined.write(to: mainURL, options: [.atomic, .completeFileProtection])
     }
+
+    #if DEBUG
+    /// 데모 시드 전용: 인증·Keychain 없이 메모리 항목으로 열린 상태를 만든다.
+    func seedDemoItems(_ entries: [(data: Data, width: Int, height: Int)]) {
+        isDemoSeeded = true
+        demoImages = [:]
+        items = entries.map { entry in
+            let item = VaultItem(
+                id: UUID(),
+                createdAt: Date(),
+                originalLocalIdentifier: nil,
+                byteSize: Int64(entry.data.count),
+                sha256Hex: Self.sha256Hex(entry.data),
+                pixelWidth: entry.width,
+                pixelHeight: entry.height
+            )
+            demoImages[item.id] = entry.data
+            return item
+        }
+        isUnlocked = true
+    }
+    #endif
 
     // MARK: - 키 (Keychain)
 

@@ -15,24 +15,16 @@ enum ScreenshotCategory: String, CaseIterable, Identifiable {
     /// Localizable 키.
     var titleKey: String { "category.\(rawValue)" }
 
-    /// OCR 텍스트에서 키워드로 분류한다. 아무 키워드도 없으면 .other.
+    /// OCR 텍스트에서 키워드로 분류한다.
+    /// 판정은 단위 테스트로 검증된 PureLogic.classify 하나로 통일한다
+    /// (화면마다 다른 키워드 표를 쓰면 같은 사진이 다르게 분류된다).
     static func detect(from text: String) -> ScreenshotCategory {
-        let lower = text.lowercased()
-        let hasAny: ([String]) -> Bool = { keywords in
-            keywords.contains { lower.contains($0) }
+        switch PureLogic.classify(text: text) {
+        case .receipt: return .receipt
+        case .ticket: return .ticket
+        case .code: return .code
+        case .chat: return .chat
+        case .other: return .other
         }
-        if hasAny(["영수증", "결제", "주문", "receipt", "total", "합계", "금액", "카드", "領収書", "合計", "注文", "支払"]) {
-            return .receipt
-        }
-        if hasAny(["티켓", "예매", "탑승", "ticket", "boarding", "예약", "좌석", "입장", "チケット", "予約", "搭乗", "座席"]) {
-            return .ticket
-        }
-        if hasAny(["인증", "코드", "code", "verification", "otp", "비밀번호", "인증번호", "認証", "コード", "パスワード"]) {
-            return .code
-        }
-        if hasAny(["채팅", "대화", "chat", "카톡", "메시지", "톡", "チャット", "メッセージ"]) {
-            return .chat
-        }
-        return .other
     }
 }

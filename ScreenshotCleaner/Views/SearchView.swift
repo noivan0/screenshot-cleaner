@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// OCR 텍스트 검색. 찾기(색인·검색)는 무료 무제한이다.
 /// 검색 시 미색인 장이 있으면 자동으로 먼저 색인한 뒤 결과를 보여준다.
@@ -66,6 +67,10 @@ struct SearchView: View {
                         .font(.footnote)
                         .buttonStyle(.bordered)
                         .controlSize(.small)
+                    } else if photoLibrary.screenshots.isEmpty {
+                        Text("library.empty")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     } else {
                         Text("search.indexed_all")
                             .font(.footnote)
@@ -84,7 +89,38 @@ struct SearchView: View {
                         .padding(.bottom, 8)
                 }
 
-                if isSearching {
+                if photoLibrary.authorization != .authorized
+                    && photoLibrary.authorization != .limited {
+                    Spacer()
+                    VStack(spacing: 12) {
+                        Image(systemName: "photo.on.rectangle.angled")
+                            .font(.largeTitle)
+                            .foregroundStyle(.secondary)
+                        Text("library.no_permission")
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.secondary)
+                        if photoLibrary.authorization == .denied
+                            || photoLibrary.authorization == .restricted {
+                            Button("library.open_settings") {
+                                if let url = URL(
+                                    string: UIApplication.openSettingsURLString
+                                ) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                        } else {
+                            Button("library.grant_permission") {
+                                Task {
+                                    await photoLibrary.requestAuthorization()
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
+                    .padding()
+                    Spacer()
+                } else if isSearching {
                     Spacer()
                     ProgressView()
                     Text("search.indexing")
@@ -154,17 +190,9 @@ struct SearchView: View {
         hasSearched = true
     }
 
-    /// 검색어 주변만 잘라 보여준다.
+    /// 검색어 주변만 잘라 보여준다. 판정은 PureLogic 하나로 통일한다.
     private func snippet(of text: String, matching query: String) -> String {
-        guard let range = text.range(of: query, options: .caseInsensitive) else {
-            return String(text.prefix(80))
-        }
-        let start = text.index(range.lowerBound, offsetBy: -20, limitedBy: text.startIndex) ?? text.startIndex
-        let end = text.index(range.upperBound, offsetBy: 40, limitedBy: text.endIndex) ?? text.endIndex
-        var snippet = String(text[start..<end])
-        if start != text.startIndex { snippet = "…" + snippet }
-        if end != text.endIndex { snippet += "…" }
-        return snippet.replacingOccurrences(of: "\n", with: " ")
+        PureLogic.snippet(of: text, matching: query)
     }
 }
 

@@ -104,18 +104,28 @@ final class DuplicateEngine: ObservableObject {
         phase = .scanning
         scannedCount = 0
         skippedCount = 0
-
-        let options = PHFetchOptions()
-        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
-        let result = PHAsset.fetchAssets(with: .image, options: options)
-        var assets: [PHAsset] = []
-        assets.reserveCapacity(result.count)
-        result.enumerateObjects { asset, _, _ in
-            assets.append(asset)
-        }
-        totalCount = assets.count
+        totalCount = 0
 
         scanTask = Task {
+            // 수만 장 열거가 화면을 멈추지 않게 백그라운드에서 가져온다.
+            let assets = await Task.detached(priority: .userInitiated) {
+                let options = PHFetchOptions()
+                options.sortDescriptors = [
+                    NSSortDescriptor(key: "creationDate", ascending: false)
+                ]
+                let result = PHAsset.fetchAssets(with: .image, options: options)
+                var collected: [PHAsset] = []
+                collected.reserveCapacity(result.count)
+                result.enumerateObjects { asset, _, _ in
+                    collected.append(asset)
+                }
+                return collected
+            }.value
+            if Task.isCancelled {
+                self.phase = .idle
+                return
+            }
+            self.totalCount = assets.count
             let outcome = await Self.collectHashes(assets: assets) { done, skipped in
                 await MainActor.run {
                     self.scannedCount = done
@@ -209,12 +219,7 @@ final class DuplicateEngine: ObservableObject {
 
     private nonisolated static func makeEntry(for asset: PHAsset) async -> Entry {
         let resources = PHAssetResource.assetResources(for: asset)
-        let byteSize = resources.reduce(Int64(0)) { partial, resource in
-            // PHAssetResource에는 공개 파일 크기 속성이 없어 KVC로 읽는다.
-            // 읽지 못하면 0으로 두고 용량 합계에서만 빠진다(그룹 판정에는 무관).
-            let size = (resource.value(forKey: "fileSize") as? NSNumber)?.int64Value ?? 0
-            return partial + size
-        }
+        let byteSize = PhotoLibraryService.assetByteSize(asset)
         let isEdited = resources.contains { $0.type == .adjustmentData }
         let hash = await dHash(for: asset)
         return Entry(

@@ -89,20 +89,74 @@ enum PureLogic {
     /// 해밍거리 maxDistance 이하인 쌍을 같은 그룹으로 묶는다(전이적 연결 포함).
     /// 반환: 크기 2 이상인 그룹만, 각 그룹은 인덱스 오름차순,
     /// 그룹 순서는 첫 인덱스 오름차순으로 결정적이다.
-    /// 쌍 비교 O(n²) — 수천 장 규모에서는 수백만 회 비교로 충분하고,
-    /// 호출 측(DuplicateEngine)이 백그라운드에서 실행한다.
+    ///
+    /// 수만 장에서도 버티도록 전쌍 O(n²) 비교를 하지 않는다:
+    /// 1. 동일 해시는 먼저 한 그룹으로 합치고 대표 1개만 남긴다.
+    /// 2. 64비트를 (maxDistance+1)개 구간으로 나눈다. 거리 d 이하인 두 해시는
+    ///    비둘기집 원리로 최소 한 구간이 완전히 같으므로, 구간 값이 같은
+    ///    후보 쌍만 실제 거리를 재면 전쌍 비교와 결과가 같다.
     static func clusterIndices(hashes: [UInt64], maxDistance: Int) -> [[Int]] {
         guard hashes.count > 1, maxDistance >= 0 else { return [] }
         var unionFind = UnionFind(count: hashes.count)
-        for i in 0..<hashes.count {
-            for j in (i + 1)..<hashes.count {
-                if hammingDistance(hashes[i], hashes[j]) <= maxDistance {
-                    unionFind.union(i, j)
+
+        // 1. 동일 해시 합치기 + 대표 선정
+        var representativeByHash: [UInt64: Int] = [:]
+        var representatives: [Int] = []
+        for (index, hash) in hashes.enumerated() {
+            if let representative = representativeByHash[hash] {
+                unionFind.union(representative, index)
+            } else {
+                representativeByHash[hash] = index
+                representatives.append(index)
+            }
+        }
+        guard representatives.count > 1 else {
+            return finishClusters(unionFind: &unionFind, count: hashes.count)
+        }
+
+        if maxDistance >= 64 {
+            for index in representatives.dropFirst() {
+                unionFind.union(representatives[0], index)
+            }
+            return finishClusters(unionFind: &unionFind, count: hashes.count)
+        }
+
+        // 2. 구간 버킷으로 후보 쌍만 비교
+        let bandCount = maxDistance + 1
+        var compared = Set<Int64>()
+        for band in 0..<bandCount {
+            let startBit = band * 64 / bandCount
+            let endBit = (band + 1) * 64 / bandCount
+            let width = endBit - startBit
+            let mask: UInt64 = width >= 64 ? UInt64.max : ((UInt64(1) << UInt64(width)) - 1)
+            var buckets: [UInt64: [Int]] = [:]
+            for index in representatives {
+                let key = (hashes[index] >> UInt64(startBit)) & mask
+                buckets[key, default: []].append(index)
+            }
+            for bucket in buckets.values where bucket.count > 1 {
+                for i in 0..<bucket.count {
+                    for j in (i + 1)..<bucket.count {
+                        let a = min(bucket[i], bucket[j])
+                        let b = max(bucket[i], bucket[j])
+                        let pairKey = Int64(a) << 32 | Int64(b)
+                        guard compared.insert(pairKey).inserted else { continue }
+                        if hammingDistance(hashes[a], hashes[b]) <= maxDistance {
+                            unionFind.union(a, b)
+                        }
+                    }
                 }
             }
         }
+        return finishClusters(unionFind: &unionFind, count: hashes.count)
+    }
+
+    private static func finishClusters(
+        unionFind: inout UnionFind,
+        count: Int
+    ) -> [[Int]] {
         var groupsByRoot: [Int: [Int]] = [:]
-        for index in 0..<hashes.count {
+        for index in 0..<count {
             groupsByRoot[unionFind.find(index), default: []].append(index)
         }
         return groupsByRoot.values
@@ -228,6 +282,68 @@ enum PureLogic {
         if start != text.startIndex { result = "…" + result }
         if end != text.endIndex { result += "…" }
         return result
+    }
+
+    // MARK: - OCR 인식 언어 선택
+
+    /// 기기 선호 언어 + 기본 3개 언어(ko/en/ja)를, Vision이 지원하는
+    /// 인식 언어 목록 안에서 고른다. 선호 언어를 먼저 두고 중복을 없앤다.
+    /// 지원 목록이 비어 있으면 빈 배열(호출 측이 기본값으로 폴백).
+    static func ocrLanguages(
+        preferred: [String],
+        supported: [String]
+    ) -> [String] {
+        guard !supported.isEmpty else { return [] }
+        func match(_ wanted: String) -> String? {
+            let normalized = wanted.replacingOccurrences(of: "_", with: "-")
+            if let exact = supported.first(where: {
+                $0.caseInsensitiveCompare(normalized) == .orderedSame
+            }) {
+                return exact
+            }
+            // "ko" -> "ko-KR", "zh-Hans" -> "zh-Hans" 계열로 언어 코드만 맞춰 본다.
+            let language = normalized.split(separator: "-").first.map(String.init) ?? normalized
+            return supported.first {
+                $0.split(separator: "-").first.map(String.init)?
+                    .caseInsensitiveCompare(language) == .orderedSame
+            }
+        }
+        var result: [String] = []
+        for wanted in preferred + ["ko-KR", "en-US", "ja-JP"] {
+            if let matched = match(wanted), !result.contains(matched) {
+                result.append(matched)
+            }
+        }
+        return result.isEmpty ? [supported[0]] : result
+    }
+
+    // MARK: - 이미지 형식 판별 (내보내기 확장자용)
+
+    /// 매직 바이트로 실제 이미지 형식을 판별해 확장자를 돌려준다.
+    /// 모르는 형식은 "img"로 둔다(잘못된 .jpg로 위장하지 않는다).
+    static func imageFileExtension(for data: Data) -> String {
+        let bytes = [UInt8](data.prefix(12))
+        if bytes.count >= 3, bytes[0] == 0xFF, bytes[1] == 0xD8, bytes[2] == 0xFF {
+            return "jpg"
+        }
+        if bytes.count >= 8,
+           Array(bytes[0..<8]) == [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A] {
+            return "png"
+        }
+        if bytes.count >= 6,
+           Array(bytes[0..<4]) == [0x47, 0x49, 0x46, 0x38] { // GIF8
+            return "gif"
+        }
+        if bytes.count >= 12,
+           Array(bytes[4..<8]) == [0x66, 0x74, 0x79, 0x70] { // ftyp
+            let brand = String(bytes: bytes[8..<12], encoding: .ascii) ?? ""
+            if brand.hasPrefix("heic") || brand.hasPrefix("heix")
+                || brand.hasPrefix("hevc") || brand.hasPrefix("mif1") {
+                return "heic"
+            }
+            if brand.hasPrefix("avif") { return "avif" }
+        }
+        return "img"
     }
 
     // MARK: - 카테고리 분류 (en/ko/ja 키워드)

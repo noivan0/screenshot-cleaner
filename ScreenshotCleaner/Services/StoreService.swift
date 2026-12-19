@@ -40,11 +40,26 @@ final class StoreService: ObservableObject {
 
     /// 실제 스토어 가격만 돌려준다. 미로드면 nil(화면에 가격 미표시).
     func lifetimePriceText() -> String? {
-        lifetimeProduct?.displayPrice
+        #if DEBUG
+        // 데모 캡처 전용. 릴리스에서는 실제 스토어 가격만 표시한다.
+        if DemoSeed.isEnabled && lifetimeProduct == nil { return "$39.99" }
+        #endif
+        return lifetimeProduct?.displayPrice
     }
 
     func yearlyPriceText() -> String? {
-        yearlyProduct?.displayPrice
+        #if DEBUG
+        if DemoSeed.isEnabled && yearlyProduct == nil { return "$19.99" }
+        #endif
+        return yearlyProduct?.displayPrice
+    }
+
+    /// 데모 캡처에서는 상품이 없어도 가격 카드를 활성화해 보여준다.
+    var hasPurchasableProducts: Bool {
+        #if DEBUG
+        if DemoSeed.isEnabled { return true }
+        #endif
+        return lifetimeProduct != nil || yearlyProduct != nil
     }
 
     /// App Store Connect 상품을 읽는다. 상품이 아직 없으면 빈 배열로 둔다.

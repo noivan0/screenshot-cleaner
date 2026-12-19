@@ -150,7 +150,7 @@ struct ScreenshotDetailView: View {
         isRecognizing = true
         defer { isRecognizing = false }
         do {
-            ocrText = try await ocrService.recognize(item)
+            ocrText = try await ocrService.recognize(item, allowNetwork: true)
         } catch {
             recognizeFailed = true
         }

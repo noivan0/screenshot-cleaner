@@ -336,19 +336,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete %lld screenshots from your photo library? This can't be undone."
+            "value": "Delete %lld screenshots? They move to Recently Deleted and stay there for 30 days."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真ライブラリからスクリーンショット%lld枚を削除しますか？元に戻せません。"
+            "value": "スクリーンショット%lld枚を削除しますか？「最近削除した項目」に移動し、30日間保管されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사진첩에서 스크린샷 %lld장을 삭제할까요? 되돌릴 수 없어요."
+            "value": "스크린샷 %lld장을 삭제할까요? 최근 삭제된 항목으로 이동해 30일간 보관돼요."
           }
         }
       }
@@ -358,19 +358,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Delete this screenshot from your photo library? This can't be undone."
+            "value": "Delete this screenshot? It moves to Recently Deleted and stays there for 30 days."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真ライブラリからこのスクリーンショットを削除しますか？元に戻せません。"
+            "value": "このスクリーンショットを削除しますか？「最近削除した項目」に移動し、30日間保管されます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사진첩에서 이 스크린샷을 삭제할까요? 되돌릴 수 없어요."
+            "value": "이 스크린샷을 삭제할까요? 최근 삭제된 항목으로 이동해 30일간 보관돼요."
           }
         }
       }
@@ -771,6 +771,28 @@
         }
       }
     },
+    "duplicates.no_permission": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sievly needs photo access to look for similar photos and large files. Nothing leaves your device, and nothing is deleted until you review and confirm."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "似た写真と大きなファイルを見つけるには写真へのアクセスが必要です。写真が端末の外に出ることはなく、確認して確定するまで何も削除されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "비슷한 사진과 큰 파일을 찾으려면 사진 접근이 필요해요. 사진은 기기 밖으로 나가지 않으며, 확인하고 확정하기 전에는 아무것도 지워지지 않아요."
+          }
+        }
+      }
+    },
     "duplicates.quota_message_format": {
       "localizations": {
         "en": {
@@ -1123,6 +1145,28 @@
         }
       }
     },
+    "library.empty_filtered": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing matches this filter yet."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この条件に合うスクリーンショットはまだありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 조건에 맞는 스크린샷이 아직 없어요."
+          }
+        }
+      }
+    },
     "library.filter": {
       "localizations": {
         "en": {
@@ -1229,6 +1273,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "사진 접근 허용하기"
+          }
+        }
+      }
+    },
+    "library.limited_change": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change selection"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択を変更"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택 바꾸기"
           }
         }
       }
@@ -1614,6 +1680,28 @@
         }
       }
     },
+    "paywall.lifetime_price_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ once"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 一度だけ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 한 번만"
+          }
+        }
+      }
+    },
     "paywall.lifetime_title": {
       "localizations": {
         "en": {
@@ -1632,6 +1720,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pro 평생"
+          }
+        }
+      }
+    },
+    "paywall.manage_subscription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage subscription"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サブスクリプションを管理"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구독 관리"
           }
         }
       }
@@ -1677,6 +1787,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "구매 복원"
+          }
+        }
+      }
+    },
+    "paywall.restore_none": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No previous purchase was found for this Apple Account."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このAppleアカウントで以前の購入が見つかりませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Apple 계정에서 이전 구매를 찾지 못했어요."
           }
         }
       }
@@ -1813,6 +1945,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "1년 동안 무제한 정리, 자동 갱신"
+          }
+        }
+      }
+    },
+    "paywall.yearly_price_format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / year"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / 年"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ / 년"
           }
         }
       }
@@ -2255,6 +2409,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "아직 색인 안 된 장수: %lld장"
+          }
+        }
+      }
+    },
+    "settings.about_body": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find words inside screenshots, clean up similar photos and large files, and keep private photos in an encrypted vault. Everything runs on your device — no account, no server, no tracking. Search is free and unlimited; Pro removes the monthly cleanup and vault limits."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショット内の文字を検索し、似た写真と大きなファイルを整理し、プライベートな写真は暗号化保管庫に保存します。すべての処理は端末内で行われ、アカウントもサーバーも追跡もありません。検索は無料・無制限で、Proでは月間の整理上限と保管庫の上限がなくなります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "스크린샷 속 글자를 찾고, 비슷한 사진과 큰 파일을 정리하고, 비밀로 두고 싶은 사진은 암호화 보관함에 넣어요. 모든 처리는 기기 안에서만 이뤄지며 계정·서버·추적이 없어요. 검색은 무료 무제한이고, Pro는 월 정리 한도와 보관함 한도를 없애요."
+          }
+        }
+      }
+    },
+    "settings.about_title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How Sievly works"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sievlyの仕組み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sievly 사용법"
           }
         }
       }
@@ -3053,6 +3251,28 @@
         }
       }
     },
+    "vault.error_no_passcode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a device passcode first. Without one, the vault cannot be locked or opened safely."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まずデバイスのパスコードを設定してください。パスコードがないと、保管庫を安全にロックしたり開いたりできません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 기기 암호를 설정해 주세요. 암호가 없으면 보관함을 안전하게 잠그거나 열 수 없어요."
+          }
+        }
+      }
+    },
     "vault.error_title": {
       "localizations": {
         "en": {
@@ -3229,6 +3449,50 @@
         }
       }
     },
+    "vault.original_delete_unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The originals could not be found in your photo library, so nothing was deleted. They may not be included in the photos Sievly can access."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真ライブラリで元の写真が見つからなかったため、何も削除していません。Sievlyがアクセスできる写真に含まれていない可能性があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진첩에서 원본을 찾지 못해 아무것도 지우지 않았어요. Sievly가 접근할 수 있는 사진에 포함되지 않았을 수 있어요."
+          }
+        }
+      }
+    },
+    "vault.recovery_note": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This vault opens only with Face ID or your device passcode. If you forget your passcode, there is no reset and the photos inside cannot be recovered — export anything important."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この保管庫はFace IDまたはデバイスのパスコードでのみ開きます。パスコードを忘れるとリセット方法がなく、中の写真は復旧できません。大切な写真は書き出しておいてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 보관함은 Face ID나 기기 암호로만 열려요. 기기 암호를 잊으면 초기화 방법이 없어 안의 사진을 되찾을 수 없어요. 중요한 사진은 내보내 두세요."
+          }
+        }
+      }
+    },
     "vault.title": {
       "localizations": {
         "en": {
@@ -3291,28 +3555,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "보관함을 열려면 확인이 필요해요"
-          }
-        }
-      }
-    },
-    "vault.use_passcode": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use passcode"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "パスコードを使う"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "기기 암호 사용"
           }
         }
       }

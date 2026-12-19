@@ -79,6 +79,17 @@ check("workflow triggers: push main + workflow_dispatch",
 build_cmd = str(wf["jobs"]["build"]["steps"])
 check("workflow uses CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_ALLOWED=NO" in build_cmd)
 check("workflow runner macos-latest", wf["jobs"]["build"]["runs-on"] == "macos-latest")
+check("workflow runs unit tests (xcodebuild test)",
+      "xcodebuild" in build_cmd and " test" in build_cmd
+      and "generic/platform=iOS Simulator" in build_cmd)
+shots = yaml.safe_load((APP / ".github/workflows/screenshots.yml").read_text())
+shots_text = (APP / ".github/workflows/screenshots.yml").read_text()
+check("screenshots.yml: dispatch-only + simctl capture + artifact",
+      isinstance(shots, dict)
+      and "workflow_dispatch" in shots.get("on", shots.get(True, {}))
+      and "simctl io" in shots_text and "screenshot" in shots_text
+      and "upload-artifact" in shots_text
+      and "-SievlyDemoSeed" in shots_text)
 
 # 4. pbxproj
 pbx = (APP / "ScreenshotCleaner.xcodeproj/project.pbxproj").read_text()
@@ -103,11 +114,21 @@ variant_path = variant.group(3).strip() if variant else ""
 variant_children = set(re.findall(r"\b[0-9A-F]{24}\b", variant.group(2))) if variant else set()
 check("pbxproj: variant group has en+ko+ja children", len(variant_children) == 3,
       f"children={len(variant_children)} path={variant_path}")
+tests_group = re.search(
+    r"\w{24} /\* Tests \*/ = \{isa = PBXGroup; children = \(([^)]*)\);"
+    r" name = Tests; path = Tests;", pbx)
+check("pbxproj: Tests group with path=Tests", tests_group is not None)
+test_children = set(re.findall(r"\b[0-9A-F]{24}\b", tests_group.group(1))) if tests_group else set()
 missing = []
 for fid, r in re.findall(r"^\t\t([0-9A-F]{24}) /\* [^*]+\*/ = \{isa = PBXFileReference;[^}]*?path = ([^;]+); sourceTree = \"<group>\";",
                          pbx, re.M):
     r = r.strip().strip('"')
-    base = SRC / variant_path if fid in variant_children else SRC
+    if fid in variant_children:
+        base = SRC / variant_path
+    elif fid in test_children:
+        base = APP / "Tests"
+    else:
+        base = SRC
     if not (base / r).exists():
         missing.append(str((base / r).relative_to(APP)))
 check("pbxproj fileRef paths exist (strict resolution)", not missing, str(missing))
@@ -127,10 +148,17 @@ swift_on_disk = {str(p.relative_to(SRC)) for p in SRC.rglob("*.swift")}
 sources_phase = pbx.split("/* Begin PBXSourcesBuildPhase section */")[1].split("/* End PBXSourcesBuildPhase section */")[0]
 in_phase = set(re.findall(r"in Sources \*/ = \{isa = PBXBuildFile; fileRef = [0-9A-F]{24} /\* ([^*]+) \*/", pbx))
 check("Sources phase build files == Swift files on disk",
-      len(in_phase) == len(swift_on_disk),
+      len(in_phase - {"PureLogicTests.swift"}) == len(swift_on_disk),
       f"disk={len(swift_on_disk)} phase_buildfiles={len(in_phase)}")
+check("pbxproj: unit-test target with TEST_HOST",
+      "com.apple.product-type.bundle.unit-test" in pbx
+      and "TEST_HOST" in pbx
+      and "PureLogicTests.swift" in in_phase)
+scheme_text = (APP / "ScreenshotCleaner.xcodeproj/xcshareddata/xcschemes/ScreenshotCleaner.xcscheme").read_text()
+check("scheme: testable reference present",
+      "TestableReference" in scheme_text and "ScreenshotCleanerTests" in scheme_text)
 # check each swift filename appears in sources phase
-phase_names = set(re.findall(r"/\* ([A-Za-z]+\.swift) \*/", sources_phase))
+phase_names = set(re.findall(r"/\* ([A-Za-z]+\.swift) \*/", sources_phase)) - {"PureLogicTests.swift"}
 disk_names = {p.name for p in SRC.rglob("*.swift")}
 check("Sources phase filenames == disk filenames", phase_names == disk_names,
       f"missing={disk_names - phase_names} extra={phase_names - disk_names}")
@@ -204,13 +232,20 @@ for good in ("import Photos", "import Vision", "import StoreKit", ".photoScreens
              "com.kimdoosi.sievly.pro.lifetime", "com.kimdoosi.sievly.pro.yearly",
              "revocationDate", "freeDeletionsPerMonth = 50",
              "https://kimdoosi.com/sievly/privacy", "https://kimdoosi.com/sievly/terms",
-             "openSettingsURLString", "purgeCache"):
+             "openSettingsURLString", "purgeCache",
+             "presentLimitedLibraryPicker", ".deviceOwnerAuthentication,",
+             "mediaSubtypes & %d"):
     check(f"expected API present: {good}", good in swift_all)
 
 https_urls = set(re.findall(r"https://[^\"\s]+", swift_all))
-check("only sievly legal https URLs in Swift",
+check("only sievly legal + subscription-management https URLs in Swift",
       https_urls <= {"https://kimdoosi.com/sievly/privacy",
-                     "https://kimdoosi.com/sievly/terms"}, str(https_urls))
+                     "https://kimdoosi.com/sievly/terms",
+                     "https://apps.apple.com/account/subscriptions"},
+      str(https_urls))
+demo = (SRC / "DemoSeed.swift").read_text()
+check("DemoSeed is DEBUG-only (whole file guarded)",
+      demo.startswith("#if DEBUG") and demo.rstrip().endswith("#endif"))
 # thumbnail continuation: degraded guard + size in cache key
 check("thumbnail: degraded ignored + once-resume + size cache key",
       "PHImageResultIsDegradedKey" in swift_all and "OnceResume" in swift_all

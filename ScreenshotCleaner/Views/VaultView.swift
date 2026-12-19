@@ -8,7 +8,9 @@ import UIKit
 struct VaultView: View {
     @Binding var showingPaywall: Bool
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
+    @EnvironmentObject private var ocrService: OCRService
     @EnvironmentObject private var store: StoreService
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var vault = VaultService()
 
     @State private var pickerItems: [PhotosPickerItem] = []
@@ -42,6 +44,20 @@ struct VaultView: View {
                             vault.lock()
                         }
                     }
+                }
+            }
+            .task {
+                #if DEBUG
+                if DemoSeed.isEnabled && !vault.isUnlocked {
+                    vault.seedDemoItems(DemoSeed.vaultEntries())
+                }
+                #endif
+            }
+            .onChange(of: scenePhase) { _, phase in
+                // 앱을 벗어나면 보관함을 잠근다. 열려 있던 상세도 닫는다.
+                if phase != .active && vault.isUnlocked {
+                    selectedItem = nil
+                    vault.lock()
                 }
             }
             .photosPicker(
@@ -112,6 +128,11 @@ struct VaultView: View {
                 Task { await unlock() }
             }
             .buttonStyle(.borderedProminent)
+            Text("vault.recovery_note")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
             Spacer()
         }
         .padding()
@@ -194,6 +215,10 @@ struct VaultView: View {
     private func unlock() async {
         do {
             try await vault.unlock()
+        } catch VaultService.VaultError.authenticationCancelled {
+            // 사용자가 취소한 것은 오류가 아니다.
+        } catch VaultService.VaultError.passcodeNotSet {
+            errorMessage = String(localized: "vault.error_no_passcode")
         } catch {
             errorMessage = String(localized: "vault.error_auth")
         }
@@ -219,7 +244,7 @@ struct VaultView: View {
             }
             let image = UIImage(data: data)
             do {
-                let item = try vault.add(
+                let item = try await vault.add(
                     imageData: data,
                     originalLocalIdentifier: pickedItem.itemIdentifier,
                     pixelWidth: Int(image?.size.width ?? 0),
@@ -241,19 +266,31 @@ struct VaultView: View {
     }
 
     /// 사용자가 확인한 경우에만 원본을 지운다(기존 삭제 경로 경유).
+    /// 다른 삭제와 같은 무료 한도를 적용하고, 제한된 접근 등으로 원본을
+    /// 찾지 못하면 조용히 넘기지 않고 알린다.
     private func deleteOriginals() async {
+        let ids = pendingOriginalIDs
+        pendingOriginalIDs.removeAll()
+        guard UsageLimits.canDelete(count: ids.count, isPro: store.isPro) else {
+            showingPaywall = true
+            return
+        }
         let result = PHAsset.fetchAssets(
-            withLocalIdentifiers: pendingOriginalIDs,
+            withLocalIdentifiers: ids,
             options: nil
         )
         var items: [ScreenshotItem] = []
         result.enumerateObjects { asset, _, _ in
             items.append(ScreenshotItem(asset: asset))
         }
-        pendingOriginalIDs.removeAll()
-        guard !items.isEmpty else { return }
+        guard items.count == ids.count else {
+            errorMessage = String(localized: "vault.original_delete_unavailable")
+            return
+        }
         switch await photoLibrary.delete(items) {
         case .deleted:
+            UsageLimits.consumeDeletions(count: items.count, isPro: store.isPro)
+            ocrService.purgeCache(for: items.map { $0.id })
             photoLibrary.refreshAfterDeletion()
         case .cancelled:
             break
@@ -286,7 +323,7 @@ private struct VaultCell: View {
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .task(id: item.id) {
-            image = try? vault.exportImage(for: item)
+            image = await vault.thumbnailImage(for: item)
         }
     }
 }
@@ -352,6 +389,10 @@ private struct VaultDetailView: View {
             }
             .sheet(item: $exportFile) { file in
                 ShareSheet(items: [file.url])
+                    .onDisappear {
+                        // 복호화된 임시 파일을 남기지 않는다.
+                        try? FileManager.default.removeItem(at: file.url)
+                    }
             }
             .alert("vault.delete_copy_title", isPresented: $showingDeleteConfirm) {
                 Button("action.delete", role: .destructive) {
@@ -379,8 +420,9 @@ private struct VaultDetailView: View {
     private func prepareExport() {
         do {
             let data = try vault.exportData(for: item)
+            let ext = PureLogic.imageFileExtension(for: data)
             let url = FileManager.default.temporaryDirectory
-                .appendingPathComponent("vault-export-\(item.id.uuidString).jpg")
+                .appendingPathComponent("vault-export-\(item.id.uuidString).\(ext)")
             try data.write(to: url, options: [.atomic, .completeFileProtection])
             exportFile = ExportFile(url: url)
         } catch {

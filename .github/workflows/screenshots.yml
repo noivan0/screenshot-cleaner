@@ -1,0 +1,87 @@
+# 실제 UI 스크린샷 캡처 — DEBUG 데모 시드로 앱을 시뮬레이터에서 실행하고
+# simctl io screenshot으로 탭별 화면을 찍어 아티팩트로 올린다.
+#
+# 수동 실행(workflow_dispatch) 전용. main 푸시마다 돌리지 않는다.
+# 캡처 파일은 아티팩트 "sievly-screenshots"로 내려받을 수 있다.
+# 데모 시드는 #if DEBUG + 실행 인자 -SievlyDemoSeed일 때만 동작하므로
+# 릴리스 빌드에는 영향이 없다.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture UI screenshots (Simulator)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild \
+            -project ScreenshotCleaner.xcodeproj \
+            -scheme ScreenshotCleaner \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Boot simulator, install, capture tabs
+        run: |
+          set -euo pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          candidates = []
+          for runtime, devices in data["devices"].items():
+              if "iOS" not in runtime:
+                  continue
+              for device in devices:
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      candidates.append((runtime, device["name"], device["udid"]))
+          candidates.sort()
+          print(candidates[-1][2])
+          ')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          APP=$(find build/DerivedData/Build/Products -name 'ScreenshotCleaner.app' -path '*iphonesimulator*' | head -1)
+          echo "App: $APP"
+          xcrun simctl install "$UDID" "$APP"
+          # 정리 탭 데모 사진 삽입을 위해 사진 권한을 미리 준다.
+          xcrun simctl privacy "$UDID" grant photos com.kimdoosi.screenshotcleaner
+          mkdir -p screenshots
+          capture() {
+            name="$1"; shift
+            xcrun simctl terminate "$UDID" com.kimdoosi.screenshotcleaner || true
+            xcrun simctl launch "$UDID" com.kimdoosi.screenshotcleaner \
+              -SievlyDemoSeed "$@"
+            sleep 4
+            xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
+            echo "captured $name"
+          }
+          capture 01-library -SievlyDemoTab 0
+          capture 02-search -SievlyDemoTab 1
+          capture 03-duplicates -SievlyDemoTab 2 -SievlyDemoScan
+          # 정리 탭은 살펴보기가 끝날 시간을 더 준다.
+          sleep 6
+          xcrun simctl io "$UDID" screenshot screenshots/03-duplicates.png
+          capture 04-vault -SievlyDemoTab 3
+          capture 05-settings -SievlyDemoTab 4
+          capture 06-paywall -SievlyDemoTab 4 -SievlyDemoPaywall
+          ls -la screenshots
+
+      - name: Upload screenshots artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sievly-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error

@@ -1,2 +1,3 @@
-"NSPhotoLibraryUsageDescription" = "Sievly reads only your screenshots, on your device, so you can find text in them and free up space.";
+"NSPhotoLibraryUsageDescription" = "Sievly reads your photo library on your device to find text in screenshots, spot similar and large photos, and copy photos you choose into its private vault. Nothing is uploaded.";
+"NSFaceIDUsageDescription" = "Face ID unlocks your private vault in Sievly. Your photos never leave this device.";
 "CFBundleDisplayName" = "Sievly";

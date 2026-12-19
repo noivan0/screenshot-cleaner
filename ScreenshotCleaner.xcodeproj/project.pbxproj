@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		DFD6C8D6144793D6305A36FC /* ScreenshotCleanerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56AFC18746462D6416D0CD64 /* ScreenshotCleanerApp.swift */; };
+		2C40739A9AE41CDA1B7BC75A /* DemoSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30F4FAAC9227E48673A57DFA /* DemoSeed.swift */; };
 		C1259A640F7821860D6088A9 /* ScreenshotItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1DBF13DA416C2F8F3406FE9 /* ScreenshotItem.swift */; };
 		833C0331C1228900987BD599 /* ScreenshotCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 051D4AC83558565CBA4ECF4F /* ScreenshotCategory.swift */; };
 		8557FCCEFC34ECC2A7499C99 /* PhotoLibraryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 398E85BA44FB3EA5D8F37E32 /* PhotoLibraryService.swift */; };
@@ -30,11 +31,13 @@
 		1029A0BE8FBD5986A9935B4D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5B15DB5AF2A709DD87F02198 /* Assets.xcassets */; };
 		F553BD8F8969B6C58002264D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B69389AF7333C649EDA04A07 /* Localizable.xcstrings */; };
 		E4B232762A2FBF9C02B49088 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BAE97D7E0EDEC5D1E61B2989 /* PrivacyInfo.xcprivacy */; };
+		A84AFB3B92C62279BCD48D0B /* PureLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B4B2F6B931461C0006D43E2 /* PureLogicTests.swift */; };
 		AEFBC62E341134FF291F7420 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 81C7B96EA3173C0C3B4C8FDC /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		56AFC18746462D6416D0CD64 /* ScreenshotCleanerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotCleanerApp.swift; sourceTree = "<group>"; };
+		30F4FAAC9227E48673A57DFA /* DemoSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSeed.swift; sourceTree = "<group>"; };
 		C1DBF13DA416C2F8F3406FE9 /* ScreenshotItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/ScreenshotItem.swift; sourceTree = "<group>"; };
 		051D4AC83558565CBA4ECF4F /* ScreenshotCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models/ScreenshotCategory.swift; sourceTree = "<group>"; };
 		398E85BA44FB3EA5D8F37E32 /* PhotoLibraryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services/PhotoLibraryService.swift; sourceTree = "<group>"; };
@@ -60,11 +63,30 @@
 		B2B43D35EEDB4D23364830AE /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		8D2BE347A19AABBD9D9689F9 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		35FBCD8C90593B768368F9CE /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		6B4B2F6B931461C0006D43E2 /* PureLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PureLogicTests.swift; sourceTree = "<group>"; };
+		AEACBF6AC154B88178AB0563 /* ScreenshotCleanerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ScreenshotCleanerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		740CD0A1E1FC2A1C2C0F9817 /* ScreenshotCleaner.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScreenshotCleaner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXContainerItemProxy section */
+		F1981E74AB3786725C5F3BF1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9E88446A3F44B57E975BE17B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E64890ED3898ED9C2866A487;
+			remoteInfo = ScreenshotCleaner;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		CA8003021206097066E984FF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9751F6BF93EE3026A6B1FB86 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -76,13 +98,20 @@
 /* Begin PBXGroup section */
 		ADCF10F76EBF2A74473E9DC4 /* ScreenshotCleaner */ = {isa = PBXGroup; children = (
 				4312A574087818D249C6721B,
+				156052F04525D0F710673CF0,
 				5151B46607EBC8890D8DFCC2,
 			); name = ScreenshotCleaner; sourceTree = "<group>"; };
 		5151B46607EBC8890D8DFCC2 /* Products */ = {isa = PBXGroup; children = (
 				740CD0A1E1FC2A1C2C0F9817,
+				AEACBF6AC154B88178AB0563,
 			); name = Products; sourceTree = "<group>"; };
+		156052F04525D0F710673CF0 /* Tests */ = {isa = PBXGroup; children = (
+				6B4B2F6B931461C0006D43E2,
+			); name = Tests; path = Tests;
+			sourceTree = "<group>"; };
 		4312A574087818D249C6721B /* ScreenshotCleaner */ = {isa = PBXGroup; children = (
 				56AFC18746462D6416D0CD64,
+				30F4FAAC9227E48673A57DFA,
 				BF657CFE8769AAE6C0570C29,
 				6EE67047A4B2648DDBB08231,
 				58492F208780FA5EF3807E8F,
@@ -151,7 +180,33 @@
 			productReference = 740CD0A1E1FC2A1C2C0F9817 /* ScreenshotCleaner.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F57093CF15EF547050C4D681 /* ScreenshotCleanerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FDA79C352F83E08B34730B1B /* Build configuration list for PBXNativeTarget "ScreenshotCleanerTests" */;
+			buildPhases = (
+				E6E3BD168B702AB1CA568E4C /* Sources */,
+				9751F6BF93EE3026A6B1FB86 /* Frameworks */,
+				6D9D55295BF04E018FA833B5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7DC7CB2D79176225B3DBDEDF /* PBXTargetDependency */,
+			);
+			name = ScreenshotCleanerTests;
+			productName = ScreenshotCleanerTests;
+			productReference = AEACBF6AC154B88178AB0563 /* ScreenshotCleanerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXTargetDependency section */
+		7DC7CB2D79176225B3DBDEDF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E64890ED3898ED9C2866A487 /* ScreenshotCleaner */;
+			targetProxy = F1981E74AB3786725C5F3BF1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
 		9E88446A3F44B57E975BE17B /* Project object */ = {
@@ -162,6 +217,10 @@
 				TargetAttributes = {
 					E64890ED3898ED9C2866A487 = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					F57093CF15EF547050C4D681 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = E64890ED3898ED9C2866A487;
 					};
 				};
 			};
@@ -180,6 +239,7 @@
 			projectRoot = "";
 			targets = (
 				E64890ED3898ED9C2866A487 /* ScreenshotCleaner */,
+				F57093CF15EF547050C4D681 /* ScreenshotCleanerTests */,
 			);
 		};
 /* End PBXProject section */
@@ -196,6 +256,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6D9D55295BF04E018FA833B5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -204,6 +271,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				DFD6C8D6144793D6305A36FC /* ScreenshotCleanerApp.swift */,
+				2C40739A9AE41CDA1B7BC75A /* DemoSeed.swift */,
 				C1259A640F7821860D6088A9 /* ScreenshotItem.swift */,
 				833C0331C1228900987BD599 /* ScreenshotCategory.swift */,
 				8557FCCEFC34ECC2A7499C99 /* PhotoLibraryService.swift */,
@@ -223,6 +291,14 @@
 				7C68F154BE95C7A7DE21F71E /* VaultService.swift */,
 				B8515CA87674DAB9B97BFC1F /* DuplicateEngine.swift */,
 				4FE230EB8ECF44F205D62755 /* PureLogic.swift */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E6E3BD168B702AB1CA568E4C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A84AFB3B92C62279BCD48D0B /* PureLogicTests.swift */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -380,6 +456,42 @@
 			TARGETED_DEVICE_FAMILY = "1,2";
 			DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
 			}; name = Release; };
+		A121C47B2B3C627AF02B7683 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			BUNDLE_LOADER = "$(TEST_HOST)";
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			GENERATE_INFOPLIST_FILE = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			LD_RUNPATH_SEARCH_PATHS = (
+				"$(inherited)",
+				"@executable_path/Frameworks",
+				"@loader_path/Frameworks",
+			);
+			MARKETING_VERSION = 1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.kimdoosi.screenshotcleanerTests;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ScreenshotCleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ScreenshotCleaner";
+			}; name = Debug; };
+		216FC9275D8C174B17A3EEFB /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			BUNDLE_LOADER = "$(TEST_HOST)";
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			GENERATE_INFOPLIST_FILE = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+			LD_RUNPATH_SEARCH_PATHS = (
+				"$(inherited)",
+				"@executable_path/Frameworks",
+				"@loader_path/Frameworks",
+			);
+			MARKETING_VERSION = 1.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.kimdoosi.screenshotcleanerTests;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = "1,2";
+			TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ScreenshotCleaner.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ScreenshotCleaner";
+			}; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -397,6 +509,15 @@
 			buildConfigurations = (
 				1E0DDAF384B911BF23BC77ED /* Debug */,
 				A1EFC270D4D6011185E1BD4D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FDA79C352F83E08B34730B1B /* Build configuration list for PBXNativeTarget "ScreenshotCleanerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A121C47B2B3C627AF02B7683 /* Debug */,
+				216FC9275D8C174B17A3EEFB /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

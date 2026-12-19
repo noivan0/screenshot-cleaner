@@ -7,6 +7,7 @@ import SwiftUI
 struct PaywallView: View {
     @EnvironmentObject private var store: StoreService
     @Environment(\.dismiss) private var dismiss
+    @State private var restoreFoundNothing = false
 
     var body: some View {
         NavigationStack {
@@ -42,7 +43,12 @@ struct PaywallView: View {
                     // 평생 — 전면 상품
                     PaywallPlanCard(
                         titleKey: "paywall.lifetime_title",
-                        priceText: store.lifetimePriceText(),
+                        priceText: store.lifetimePriceText().map {
+                            String(
+                                format: String(localized: "paywall.lifetime_price_format"),
+                                $0
+                            )
+                        },
                         detailKey: "paywall.lifetime_detail",
                         isLoading: store.isLoadingProducts,
                         isHighlighted: true,
@@ -51,13 +57,18 @@ struct PaywallView: View {
                                 Task { await purchaseAndClose(product) }
                             }
                         },
-                        isDisabled: store.lifetimeProduct == nil
+                        isDisabled: store.lifetimeProduct == nil && !store.hasPurchasableProducts
                     )
 
                     // 연간 — 앵커
                     PaywallPlanCard(
                         titleKey: "paywall.yearly_title",
-                        priceText: store.yearlyPriceText(),
+                        priceText: store.yearlyPriceText().map {
+                            String(
+                                format: String(localized: "paywall.yearly_price_format"),
+                                $0
+                            )
+                        },
                         detailKey: "paywall.yearly_detail",
                         isLoading: store.isLoadingProducts,
                         isHighlighted: false,
@@ -66,10 +77,10 @@ struct PaywallView: View {
                                 Task { await purchaseAndClose(product) }
                             }
                         },
-                        isDisabled: store.yearlyProduct == nil
+                        isDisabled: store.yearlyProduct == nil && !store.hasPurchasableProducts
                     )
 
-                    if store.yearlyProduct == nil && store.lifetimeProduct == nil
+                    if !store.hasPurchasableProducts
                         && !store.isLoadingProducts {
                         Text("paywall.store_unavailable")
                             .font(.footnote)
@@ -96,17 +107,33 @@ struct PaywallView: View {
                         Button("paywall.restore") {
                             Task {
                                 await store.restore()
-                                if store.isPro { dismiss() }
+                                if store.isPro {
+                                    dismiss()
+                                } else if store.purchaseError == nil {
+                                    restoreFoundNothing = true
+                                }
                             }
                         }
-                        if let termsURL = URL(string: "https://kimdoosi.com/sift/terms") {
+                        if let manageURL = URL(
+                            string: "https://apps.apple.com/account/subscriptions"
+                        ) {
+                            Link("paywall.manage_subscription",
+                                 destination: manageURL)
+                        }
+                        if let termsURL = URL(string: "https://kimdoosi.com/sievly/terms") {
                             Link("paywall.terms", destination: termsURL)
                         }
-                        if let privacyURL = URL(string: "https://kimdoosi.com/sift/privacy") {
+                        if let privacyURL = URL(string: "https://kimdoosi.com/sievly/privacy") {
                             Link("paywall.privacy_policy", destination: privacyURL)
                         }
                     }
                     .font(.footnote)
+
+                    if restoreFoundNothing {
+                        Text("paywall.restore_none")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
 
                     Text("paywall.footnote")
                         .font(.footnote)

@@ -8,7 +8,13 @@ struct ScreenshotCleanerApp: App {
     @StateObject private var photoLibrary = PhotoLibraryService()
     @StateObject private var ocrService = OCRService()
     @StateObject private var store = StoreService()
-    @State private var showingPaywall = false
+    @State private var showingPaywall: Bool = {
+        #if DEBUG
+        return DemoSeed.isEnabled && DemoSeed.showsPaywall
+        #else
+        return false
+        #endif
+    }()
 
     var body: some Scene {
         WindowGroup {
@@ -17,6 +23,14 @@ struct ScreenshotCleanerApp: App {
                 .environmentObject(ocrService)
                 .environmentObject(store)
                 .task {
+                    #if DEBUG
+                    if DemoSeed.isEnabled {
+                        DemoSeed.apply(
+                            photoLibrary: photoLibrary,
+                            ocrService: ocrService
+                        )
+                    }
+                    #endif
                     await store.updateEntitlements()
                     await store.loadProducts()
                 }

@@ -25,9 +25,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Face ID unlocks your private vault. Your photos never leave this device.</string>
+	<string>Face ID unlocks your private vault in Sievly. Your photos never leave this device.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Sievly reads only your screenshots, on your device, so you can find text in them and free up space.</string>
+	<string>Sievly reads your photo library on your device to find text in screenshots, spot similar and large photos, and copy photos you choose into its private vault. Nothing is uploaded.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

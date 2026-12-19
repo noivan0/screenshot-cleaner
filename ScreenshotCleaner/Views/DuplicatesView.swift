@@ -1,5 +1,6 @@
 import Photos
 import SwiftUI
+import UIKit
 
 /// 비슷한 사진·큰 파일 정리 화면.
 /// 자동으로 지우지 않는다 — 고른 사진은 아래 검토 바에서 한 번 더 확인한 뒤에만
@@ -7,6 +8,7 @@ import SwiftUI
 struct DuplicatesView: View {
     @Binding var showingPaywall: Bool
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
+    @EnvironmentObject private var ocrService: OCRService
     @EnvironmentObject private var store: StoreService
     @StateObject private var engine = DuplicateEngine()
 
@@ -51,6 +53,16 @@ struct DuplicatesView: View {
             }
             .alert("delete.failed", isPresented: $deleteFailed) {
                 Button("action.ok", role: .cancel) {}
+            }
+            .task {
+                #if DEBUG
+                if DemoSeed.isEnabled && DemoSeed.runsDuplicateScan
+                    && engine.phase == .idle {
+                    // 데모 사진 삽입이 끝날 시간을 준 뒤 살펴본다.
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    engine.scan()
+                }
+                #endif
             }
             .onChange(of: engine.scanGeneration) { _, _ in
                 // 스캔이 끝나면 대표·즐겨찾기를 뺀 나머지를 기본 선택으로 잡는다.
@@ -132,7 +144,36 @@ struct DuplicatesView: View {
 
     @ViewBuilder
     private var content: some View {
-        if engine.phase == .done && engine.groups.isEmpty && engine.largeFiles.isEmpty {
+        if photoLibrary.authorization != .authorized
+            && photoLibrary.authorization != .limited {
+            // 권한이 없으면 "정리할 사진 없음"으로 오인시키지 않는다.
+            Spacer()
+            Image(systemName: "photo.on.rectangle.angled")
+                .font(.largeTitle)
+                .foregroundStyle(.secondary)
+            Text("duplicates.no_permission")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal)
+                .padding(.top, 8)
+            if photoLibrary.authorization == .denied
+                || photoLibrary.authorization == .restricted {
+                Button("library.open_settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(.top, 8)
+            } else {
+                Button("library.grant_permission") {
+                    Task { await photoLibrary.requestAuthorization() }
+                }
+                .buttonStyle(.borderedProminent)
+                .padding(.top, 8)
+            }
+            Spacer()
+        } else if engine.phase == .done && engine.groups.isEmpty && engine.largeFiles.isEmpty {
             Spacer()
             Image(systemName: "checkmark.circle.fill")
                 .font(.largeTitle)
@@ -349,6 +390,16 @@ struct DuplicatesView: View {
     }
 
     private func deleteSelected() async {
+        // 실행 직전에 한도를 다시 확인한다(검토 바를 누른 뒤 상태가
+        // 바뀌었을 수 있다).
+        guard PureLogic.canDelete(
+            count: selectedIDs.count,
+            usedThisMonth: UsageLimits.deletionsUsedThisMonth,
+            isPro: store.isPro
+        ) else {
+            showingQuotaAlert = true
+            return
+        }
         let allItems = engine.groups.flatMap { $0.items } + engine.largeFiles
         var seen = Set<String>()
         let targets = allItems.filter {
@@ -358,6 +409,7 @@ struct DuplicatesView: View {
         let result = await photoLibrary.delete(items)
         if result == .deleted {
             UsageLimits.consumeDeletions(count: items.count, isPro: store.isPro)
+            ocrService.purgeCache(for: items.map { $0.id })
             engine.removeDeleted(ids: Set(targets.map { $0.id }))
             selectedIDs.removeAll()
             photoLibrary.refreshAfterDeletion()

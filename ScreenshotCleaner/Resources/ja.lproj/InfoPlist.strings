@@ -1,2 +1,3 @@
-"NSPhotoLibraryUsageDescription" = "Sievlyは、スクリーンショット内の文字検索と容量整理のため、写真ライブラリのスクリーンショットだけを端末内で読み取ります。";
+"NSPhotoLibraryUsageDescription" = "Sievlyは、スクリーンショット内の文字検索、似た写真と大きなファイルの検出、選んだ写真の保管庫へのコピーのため、写真ライブラリを端末内でのみ読み取ります。アップロードは一切ありません。";
+"NSFaceIDUsageDescription" = "Face IDでSievlyの保管庫を開きます。写真が端末の外に出ることはありません。";
 "CFBundleDisplayName" = "Sievly";
