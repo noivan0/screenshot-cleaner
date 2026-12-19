@@ -191,7 +191,7 @@ final class PhotoLibraryService: ObservableObject {
         } catch {
             let nsError = error as NSError
             if nsError.domain == PHPhotosErrorDomain,
-               nsError.code == 3072 // PHPhotosErrorUserCancelled {
+               nsError.code == 3072 { // PHPhotosErrorUserCancelled
                 return .cancelled
             }
             return .failed
