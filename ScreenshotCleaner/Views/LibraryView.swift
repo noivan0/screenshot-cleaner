@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum ReviewFilter: String, CaseIterable {
     case all
@@ -13,6 +14,7 @@ struct LibraryView: View {
     @Binding var showingPaywall: Bool
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
     @EnvironmentObject private var ocrService: OCRService
+    @EnvironmentObject private var store: StoreService
 
     @State private var filter: ReviewFilter = .all
     @State private var category: ScreenshotCategory = .all
@@ -70,7 +72,7 @@ struct LibraryView: View {
                 // 분류 필터
                 Picker("library.filter", selection: $filter) {
                     ForEach(ReviewFilter.allCases, id: \.self) { value in
-                        Text(value.titleKey).tag(value)
+                        Text(LocalizedStringKey(value.titleKey)).tag(value)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -83,7 +85,7 @@ struct LibraryView: View {
                             Button {
                                 category = value
                             } label: {
-                                Text(value.titleKey)
+                                Text(LocalizedStringKey(value.titleKey))
                                     .font(.subheadline)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 6)
@@ -103,6 +105,14 @@ struct LibraryView: View {
                     .padding(.vertical, 8)
                 }
 
+                if photoLibrary.authorization == .limited {
+                    Text("library.limited_note")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal)
+                        .padding(.bottom, 4)
+                }
+
                 if photoLibrary.authorization != .authorized &&
                     photoLibrary.authorization != .limited {
                     // 권한 없음 안내
@@ -113,10 +123,21 @@ struct LibraryView: View {
                         Text("library.no_permission")
                             .multilineTextAlignment(.center)
                             .foregroundStyle(.secondary)
-                        Button("library.grant_permission") {
-                            Task { await photoLibrary.requestAuthorization() }
+                        if photoLibrary.authorization == .denied ||
+                            photoLibrary.authorization == .restricted {
+                            // 거부 뒤에는 시스템 프롬프트가 다시 뜨지 않는다.
+                            Button("library.open_settings") {
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                        } else {
+                            Button("library.grant_permission") {
+                                Task { await photoLibrary.requestAuthorization() }
+                            }
+                            .buttonStyle(.borderedProminent)
                         }
-                        .buttonStyle(.borderedProminent)
                     }
                     .padding()
                     Spacer()
@@ -155,7 +176,7 @@ struct LibraryView: View {
                                     }
                                     Button("action.delete", role: .destructive) {
                                         selectedIDs = [item.id]
-                                        showingDeleteConfirm = true
+                                        requestDeleteConfirm()
                                     }
                                 }
                             }
@@ -167,15 +188,17 @@ struct LibraryView: View {
             .navigationTitle("library.title")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button(isSelecting ? "action.done" : "action.select") {
+                    Button {
                         isSelecting.toggle()
                         if !isSelecting { selectedIDs.removeAll() }
+                    } label: {
+                        Text(LocalizedStringKey(isSelecting ? "action.done" : "action.select"))
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if isSelecting {
                         Button {
-                            showingDeleteConfirm = true
+                            requestDeleteConfirm()
                         } label: {
                             Text(String(format: String(localized: "action.delete_count_format"), selectedIDs.count))
                         }
@@ -221,14 +244,31 @@ struct LibraryView: View {
         }
     }
 
+    /// 무료 삭제 한도(월 50장)를 넘으면 확인창 대신 페이월을 띄운다.
+    private func requestDeleteConfirm() {
+        if UsageLimits.canDelete(count: selectedIDs.count, isPro: store.isPro) {
+            showingDeleteConfirm = true
+        } else {
+            showingPaywall = true
+        }
+    }
+
     private func deleteSelected() async {
         let items = photoLibrary.screenshots.filter { selectedIDs.contains($0.id) }
-        let ok = await photoLibrary.delete(items)
-        if ok {
+        guard UsageLimits.canDelete(count: items.count, isPro: store.isPro) else {
+            showingPaywall = true
+            return
+        }
+        switch await photoLibrary.delete(items) {
+        case .deleted:
+            UsageLimits.consumeDeletions(count: items.count, isPro: store.isPro)
+            ocrService.purgeCache(for: items.map { $0.id })
             selectedIDs.removeAll()
             isSelecting = false
             photoLibrary.refreshAfterDeletion()
-        } else {
+        case .cancelled:
+            break // 시스템 확인창 취소는 실패가 아니다.
+        case .failed:
             deleteFailed = true
         }
     }
