@@ -76,10 +76,12 @@ struct DuplicatesView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("duplicates.subtitle")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if engine.phase != .done {
+                Text("duplicates.subtitle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if engine.phase == .scanning {
                 ProgressView(value: engine.progress)
@@ -340,9 +342,10 @@ struct DuplicatesView: View {
         return total
     }
 
+    /// 큰 글자에서도 버튼이 찌그러지지 않게 정보와 버튼을 두 줄로 쌓는다.
     private var reviewBar: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(String(
                     format: String(localized: "duplicates.selected_format"),
                     selectedIDs.count,
@@ -352,7 +355,6 @@ struct DuplicatesView: View {
                     )
                 ))
                 .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
                 if !store.isPro {
                     Text(String(
                         format: String(localized: "duplicates.quota_remaining_format"),
@@ -360,28 +362,28 @@ struct DuplicatesView: View {
                     ))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .layoutPriority(1)
-            Spacer()
-            Button("duplicates.clear_selection") {
-                selectedIDs.removeAll()
-            }
-            .buttonStyle(.bordered)
-            Button("duplicates.review_delete") {
-                if PureLogic.canDelete(
-                    count: selectedIDs.count,
-                    usedThisMonth: UsageLimits.deletionsUsedThisMonth,
-                    isPro: store.isPro
-                ) {
-                    showingDeleteConfirm = true
-                } else {
-                    showingQuotaAlert = true
+            HStack(spacing: 12) {
+                Button("duplicates.clear_selection") {
+                    selectedIDs.removeAll()
                 }
+                .buttonStyle(.bordered)
+                Spacer()
+                Button("duplicates.review_delete") {
+                    if PureLogic.canDelete(
+                        count: selectedIDs.count,
+                        usedThisMonth: UsageLimits.deletionsUsedThisMonth,
+                        isPro: store.isPro
+                    ) {
+                        showingDeleteConfirm = true
+                    } else {
+                        showingQuotaAlert = true
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(.red)
         }
         .padding()
         .background(.bar)
