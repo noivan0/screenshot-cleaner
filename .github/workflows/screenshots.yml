@@ -56,8 +56,6 @@ jobs:
           APP=$(find build/DerivedData/Build/Products -name 'ScreenshotCleaner.app' -path '*iphonesimulator*' | head -1)
           echo "App: $APP"
           xcrun simctl install "$UDID" "$APP"
-          # 정리 탭 데모 사진 삽입을 위해 사진 권한을 미리 준다.
-          xcrun simctl privacy "$UDID" grant photos com.kimdoosi.screenshotcleaner
           mkdir -p screenshots
           capture() {
             name="$1"; shift
@@ -71,9 +69,6 @@ jobs:
           capture 01-library -SievlyDemoTab 0
           capture 02-search -SievlyDemoTab 1
           capture 03-duplicates -SievlyDemoTab 2 -SievlyDemoScan
-          # 정리 탭은 살펴보기가 끝날 시간을 더 준다.
-          sleep 6
-          xcrun simctl io "$UDID" screenshot screenshots/03-duplicates.png
           capture 04-vault -SievlyDemoTab 3
           capture 05-settings -SievlyDemoTab 4
           capture 06-paywall -SievlyDemoTab 4 -SievlyDemoPaywall

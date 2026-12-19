@@ -9,17 +9,67 @@ import UIKit
 final class DuplicateEngine: ObservableObject {
 
     /// 후보 사진 1장. 삭제 실행에 필요한 PHAsset을 함께 들고 있다.
+    /// DEBUG 데모 시드에서는 PHAsset 없이 이미지 데이터를 직접 든다
+    /// (캡처용 시뮬레이터에서 사진 권한 프롬프트 없이 보여주기 위함).
     struct PhotoCandidate: Identifiable {
-        let asset: PHAsset
+        let asset: PHAsset?
         let byteSize: Int64
         let isEdited: Bool
+        private let demoID: String?
+        private let demoDate: Date?
+        private let demoPixelWidth: Int
+        private let demoPixelHeight: Int
+        let demoImageData: Data?
 
-        var id: String { asset.localIdentifier }
-        var creationDate: Date? { asset.creationDate }
-        var pixelWidth: Int { asset.pixelWidth }
-        var pixelHeight: Int { asset.pixelHeight }
-        var isFavorite: Bool { asset.isFavorite }
-        var isScreenshot: Bool { asset.mediaSubtypes.contains(.photoScreenshot) }
+        init(asset: PHAsset, byteSize: Int64, isEdited: Bool) {
+            self.asset = asset
+            self.byteSize = byteSize
+            self.isEdited = isEdited
+            self.demoID = nil
+            self.demoDate = nil
+            self.demoPixelWidth = 0
+            self.demoPixelHeight = 0
+            self.demoImageData = nil
+        }
+
+        init(
+            demoID: String,
+            date: Date,
+            pixelWidth: Int,
+            pixelHeight: Int,
+            byteSize: Int64,
+            imageData: Data
+        ) {
+            self.asset = nil
+            self.byteSize = byteSize
+            self.isEdited = false
+            self.demoID = demoID
+            self.demoDate = date
+            self.demoPixelWidth = pixelWidth
+            self.demoPixelHeight = pixelHeight
+            self.demoImageData = imageData
+        }
+
+        var id: String { asset?.localIdentifier ?? demoID ?? "" }
+        var creationDate: Date? { asset?.creationDate ?? demoDate }
+        var pixelWidth: Int { asset?.pixelWidth ?? demoPixelWidth }
+        var pixelHeight: Int { asset?.pixelHeight ?? demoPixelHeight }
+        var isFavorite: Bool { asset?.isFavorite ?? false }
+        var isScreenshot: Bool {
+            asset?.mediaSubtypes.contains(.photoScreenshot) ?? false
+        }
+
+        var screenshotItem: ScreenshotItem {
+            if let asset { return ScreenshotItem(asset: asset) }
+            return ScreenshotItem(
+                demoID: id,
+                date: creationDate ?? Date(),
+                pixelWidth: pixelWidth,
+                pixelHeight: pixelHeight,
+                imageData: demoImageData ?? Data(),
+                byteSize: byteSize
+            )
+        }
 
         var keeperCandidate: PureLogic.KeeperCandidate {
             PureLogic.KeeperCandidate(
@@ -150,6 +200,31 @@ final class DuplicateEngine: ObservableObject {
             self.scanGeneration += 1
         }
     }
+
+    #if DEBUG
+    /// 데모 시드 전용: 실제 사진첩을 읽지 않고 결과를 채운다.
+    func seedDemoResults(
+        groups demoGroups: [[PhotoCandidate]],
+        largeFiles demoLarge: [PhotoCandidate]
+    ) {
+        groups = demoGroups.map { items in
+            let keeperID = PureLogic.pickKeeper(
+                from: items.map { $0.keeperCandidate }
+            )?.id ?? items.first?.id ?? ""
+            return SimilarGroup(
+                id: items.map { $0.id }.sorted().joined(separator: "|"),
+                items: items,
+                keeperID: keeperID
+            )
+        }
+        largeFiles = demoLarge
+        totalCount = demoGroups.flatMap { $0 }.count + demoLarge.count
+        scannedCount = totalCount
+        skippedCount = 0
+        phase = .done
+        scanGeneration += 1
+    }
+    #endif
 
     func cancelScan() {
         scanTask?.cancel()

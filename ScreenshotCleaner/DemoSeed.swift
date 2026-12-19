@@ -1,6 +1,5 @@
 #if DEBUG
 import Foundation
-import Photos
 import UIKit
 
 /// DEBUG 전용 데모 시드. 실제 화면 캡처(스토어 스크린샷·CI 검증)를 위해
@@ -9,7 +8,7 @@ import UIKit
 /// 릴리스 빌드에는 이 파일 전체가 들어가지 않는다(#if DEBUG).
 /// 실행 인자 `-SievlyDemoSeed`가 있을 때만 동작한다.
 /// 스크린샷 하위 유형은 PhotoKit으로 만들 수 없어, 보관함·검색 탭은
-/// 메모리 항목으로, 정리 탭은 실제 사진첩에 넣은 사진으로 채운다.
+/// 메모리 항목으로 채운다(사진 권한 프롬프트 없이 캡처 가능).
 enum DemoSeed {
     static var isEnabled: Bool {
         ProcessInfo.processInfo.arguments.contains("-SievlyDemoSeed")
@@ -49,7 +48,6 @@ enum DemoSeed {
         ocrService.seedDemoCache(
             Dictionary(uniqueKeysWithValues: entries.map { ($0.item.id, $0.text) })
         )
-        seedPhotoLibraryForDuplicates()
     }
 
     @MainActor
@@ -161,35 +159,58 @@ enum DemoSeed {
         }
     }
 
-    // MARK: - 정리 탭용 실제 사진 (비슷한 묶음 + 큰 파일)
+    // MARK: - 정리 탭용 데모 후보 (비슷한 묶음 + 큰 파일)
 
-    /// 비슷한 사진 2묶음과 큰 파일 2장을 사진첩에 1회만 넣는다.
-    /// 권한이 없으면 조용히 건너뛴다(캡처 워크플로가 권한을 미리 준다).
-    private static func seedPhotoLibraryForDuplicates() {
-        let flagKey = "demo_seed_library_done"
-        guard !UserDefaults.standard.bool(forKey: flagKey) else { return }
-        let status = PHPhotoLibrary.authorizationStatus(for: .readWrite)
-        guard status == .authorized || status == .limited else { return }
-        UserDefaults.standard.set(true, forKey: flagKey)
-
-        var images: [UIImage] = []
-        // 비슷한 묶음 1: 같은 장면, 밝기만 조금씩 다름
-        for step in 0..<4 {
-            images.append(makeSceneImage(hue: 0.58, brightness: 0.75 + CGFloat(step) * 0.04))
+    /// 실제 사진첩을 읽지 않는다. 캡처용 시뮬레이터에서 사진 권한
+    /// 프롬프트가 화면을 덮지 않게 메모리 후보로 채운다.
+    @MainActor
+    static func duplicateEntries() -> (
+        groups: [[DuplicateEngine.PhotoCandidate]],
+        largeFiles: [DuplicateEngine.PhotoCandidate]
+    ) {
+        func candidate(
+            _ id: String, _ image: UIImage, byteSize: Int64, daysAgo: Int
+        ) -> DuplicateEngine.PhotoCandidate {
+            DuplicateEngine.PhotoCandidate(
+                demoID: id,
+                date: Calendar.current.date(
+                    byAdding: .day, value: -daysAgo, to: Date()
+                ) ?? Date(),
+                pixelWidth: Int(image.size.width),
+                pixelHeight: Int(image.size.height),
+                byteSize: byteSize,
+                imageData: image.jpegData(compressionQuality: 0.85) ?? Data()
+            )
         }
-        // 비슷한 묶음 2
-        for step in 0..<3 {
-            images.append(makeSceneImage(hue: 0.08, brightness: 0.8 + CGFloat(step) * 0.04))
+        let groupA = (0..<4).map { step in
+            candidate(
+                "demo-similar-a-\(step)",
+                makeSceneImage(hue: 0.58, brightness: 0.75 + CGFloat(step) * 0.04),
+                byteSize: Int64(2_400_000 + step * 180_000),
+                daysAgo: step + 1
+            )
         }
-        // 큰 파일: 노이즈 JPEG 2장
-        images.append(makeNoiseImage(width: 2400, height: 1800, seed: 7))
-        images.append(makeNoiseImage(width: 2400, height: 1800, seed: 13))
-
-        PHPhotoLibrary.shared().performChanges({
-            for image in images {
-                PHAssetCreationRequest.creationRequestForAsset(from: image)
-            }
-        }, completionHandler: nil)
+        let groupB = (0..<3).map { step in
+            candidate(
+                "demo-similar-b-\(step)",
+                makeSceneImage(hue: 0.08, brightness: 0.8 + CGFloat(step) * 0.04),
+                byteSize: Int64(1_900_000 + step * 150_000),
+                daysAgo: step + 5
+            )
+        }
+        let large = [
+            candidate(
+                "demo-large-0",
+                makeNoiseImage(width: 900, height: 675, seed: 7),
+                byteSize: 9_800_000, daysAgo: 20
+            ),
+            candidate(
+                "demo-large-1",
+                makeNoiseImage(width: 900, height: 675, seed: 13),
+                byteSize: 7_600_000, daysAgo: 34
+            ),
+        ]
+        return (groups: [groupA, groupB], largeFiles: large)
     }
 
     private static func makeSceneImage(hue: CGFloat, brightness: CGFloat) -> UIImage {

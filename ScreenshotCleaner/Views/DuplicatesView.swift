@@ -58,9 +58,10 @@ struct DuplicatesView: View {
                 #if DEBUG
                 if DemoSeed.isEnabled && DemoSeed.runsDuplicateScan
                     && engine.phase == .idle {
-                    // 데모 사진 삽입이 끝날 시간을 준 뒤 살펴본다.
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    engine.scan()
+                    let demo = DemoSeed.duplicateEntries()
+                    engine.seedDemoResults(
+                        groups: demo.groups, largeFiles: demo.largeFiles
+                    )
                 }
                 #endif
             }
@@ -251,7 +252,7 @@ struct DuplicatesView: View {
         } label: {
             VStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
-                    AssetThumbnail(asset: item.asset)
+                    AssetThumbnail(candidate: item)
                         .frame(width: 72, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                     if isSelected {
@@ -293,7 +294,7 @@ struct DuplicatesView: View {
             toggle(item.id)
         } label: {
             HStack(spacing: 12) {
-                AssetThumbnail(asset: item.asset)
+                AssetThumbnail(candidate: item)
                     .frame(width: 44, height: 44)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                 VStack(alignment: .leading, spacing: 2) {
@@ -405,7 +406,7 @@ struct DuplicatesView: View {
         let targets = allItems.filter {
             selectedIDs.contains($0.id) && seen.insert($0.id).inserted
         }
-        let items = targets.map { ScreenshotItem(asset: $0.asset) }
+        let items = targets.map { $0.screenshotItem }
         let result = await photoLibrary.delete(items)
         if result == .deleted {
             UsageLimits.consumeDeletions(count: items.count, isPro: store.isPro)
@@ -421,7 +422,7 @@ struct DuplicatesView: View {
 
 /// 자산 썸네일. 기존 PhotoLibraryService 경로를 그대로 쓴다.
 private struct AssetThumbnail: View {
-    let asset: PHAsset
+    let candidate: DuplicateEngine.PhotoCandidate
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
     @State private var thumbnail: UIImage?
 
@@ -436,12 +437,15 @@ private struct AssetThumbnail: View {
             }
         }
         .clipped()
-        .task(id: asset.localIdentifier) {
-            thumbnail = await photoLibrary.thumbnail(
-                for: ScreenshotItem(asset: asset),
-                size: CGSize(width: 216, height: 288)
-            )
+        .task(id: candidate.id) {
+            if let data = candidate.demoImageData {
+                thumbnail = UIImage(data: data)
+            } else {
+                thumbnail = await photoLibrary.thumbnail(
+                    for: candidate.screenshotItem,
+                    size: CGSize(width: 216, height: 288)
+                )
+            }
         }
     }
 }
-
