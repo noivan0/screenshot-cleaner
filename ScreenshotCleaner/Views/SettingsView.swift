@@ -35,13 +35,15 @@ struct SettingsView: View {
                     HStack(spacing: DS.space3) {
                         DSRowIcon(systemImage: "photo.on.rectangle")
                         Text("settings.screenshots")
-                        Spacer()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: DS.space2)
                         Text(photoLibrary.storageSummary)
                             .foregroundStyle(DS.secondary)
                             .monospacedDigit()
+                            .font(.subheadline)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                            .layoutPriority(1)
+                            .minimumScaleFactor(0.8)
                     }
                 }
 

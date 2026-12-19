@@ -331,19 +331,18 @@ private struct VaultCell: View {
     @State private var image: UIImage?
 
     var body: some View {
-        Group {
-            if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                DS.card
-                    .overlay {
-                        Image(systemName: "lock.fill")
-                            .foregroundStyle(.secondary)
-                    }
+        DS.card
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    Image(systemName: "lock.fill")
+                        .foregroundStyle(.secondary)
+                }
             }
-        }
+            .clipped()
         .clipped()
         .clipShape(RoundedRectangle(cornerRadius: DS.radiusThumb))
         .overlay(
