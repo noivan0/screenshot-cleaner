@@ -7,6 +7,8 @@ import SwiftUI
 struct ReviewView: View {
     let items: [ScreenshotItem]
     @EnvironmentObject private var photoLibrary: PhotoLibraryService
+    @EnvironmentObject private var ocrService: OCRService
+    @EnvironmentObject private var store: StoreService
     @Environment(\.dismiss) private var dismiss
 
     @State private var index = 0
@@ -14,6 +16,7 @@ struct ReviewView: View {
     @State private var pendingDeleteIDs: [String] = []
     @State private var showingDeleteConfirm = false
     @State private var deleteFailed = false
+    @State private var showingPaywall = false
     @State private var currentImage: UIImage?
 
     private var currentItem: ScreenshotItem? {
@@ -105,7 +108,11 @@ struct ReviewView: View {
                 // 삭제 확정 바
                 if !pendingDeleteIDs.isEmpty {
                     Button {
-                        showingDeleteConfirm = true
+                        if UsageLimits.canDelete(count: pendingDeleteIDs.count, isPro: store.isPro) {
+                            showingDeleteConfirm = true
+                        } else {
+                            showingPaywall = true
+                        }
                     } label: {
                         Text(String(format: String(localized: "review.confirm_delete_format"), pendingDeleteIDs.count))
                     }
@@ -133,6 +140,9 @@ struct ReviewView: View {
             .alert("delete.failed", isPresented: $deleteFailed) {
                 Button("action.ok", role: .cancel) {}
             }
+            .sheet(isPresented: $showingPaywall) {
+                PaywallView()
+            }
         }
     }
 
@@ -157,12 +167,20 @@ struct ReviewView: View {
 
     private func deletePending() async {
         let items = photoLibrary.screenshots.filter { pendingDeleteIDs.contains($0.id) }
-        let ok = await photoLibrary.delete(items)
-        if ok {
+        guard UsageLimits.canDelete(count: items.count, isPro: store.isPro) else {
+            showingPaywall = true
+            return
+        }
+        switch await photoLibrary.delete(items) {
+        case .deleted:
+            UsageLimits.consumeDeletions(count: items.count, isPro: store.isPro)
+            ocrService.purgeCache(for: items.map { $0.id })
             pendingDeleteIDs.removeAll()
             photoLibrary.refreshAfterDeletion()
             dismiss()
-        } else {
+        case .cancelled:
+            break
+        case .failed:
             deleteFailed = true
         }
     }
