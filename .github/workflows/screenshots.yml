@@ -107,7 +107,7 @@ jobs:
               -AppleLocale en_US \
               -UIPreferredContentSizeCategoryName UICTContentSizeCategoryLarge \
               "$@"
-            sleep 5
+            sleep 6
             xcrun simctl io "$UDID" screenshot "screenshots/$name.png"
             echo "captured $name"
           }

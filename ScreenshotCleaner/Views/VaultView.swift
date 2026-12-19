@@ -157,11 +157,6 @@ struct VaultView: View {
                     Text(countText)
                         .font(.subheadline.weight(.semibold))
                         .monospacedDigit()
-                    if !store.isPro {
-                        Text("vault.free_limit_note")
-                            .font(.caption)
-                            .foregroundStyle(DS.secondary)
-                    }
                 }
                 Spacer()
                 Button {
@@ -219,6 +214,7 @@ struct VaultView: View {
                     .dsCard()
                     .padding(.horizontal, DS.space4)
                     .padding(.vertical, DS.space4)
+                    .padding(.bottom, 96)
                 }
             }
         }
@@ -379,7 +375,7 @@ private struct VaultDetailView: View {
                     if let image {
                         Image(uiImage: image)
                             .resizable()
-                            .aspectRatio(contentMode: .fit)
+                            .scaledToFill()
                     } else {
                         ProgressView()
                     }

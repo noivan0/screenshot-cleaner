@@ -39,6 +39,9 @@ struct SettingsView: View {
                         Text(photoLibrary.storageSummary)
                             .foregroundStyle(DS.secondary)
                             .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .layoutPriority(1)
                     }
                 }
 
@@ -103,6 +106,7 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
+            .contentMargins(.bottom, 96, for: .scrollContent)
             .background(DS.background)
             .navigationTitle("settings.title")
         }

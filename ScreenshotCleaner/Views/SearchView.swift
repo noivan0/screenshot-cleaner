@@ -182,6 +182,29 @@ struct SearchView: View {
                 }
                 .padding(.top, DS.space8)
 
+                if !photoLibrary.screenshots.isEmpty {
+                    VStack(alignment: .leading, spacing: DS.space3) {
+                        Text("search.recent")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(DS.secondary)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: DS.space2) {
+                                ForEach(
+                                    Array(photoLibrary.screenshots.prefix(8))
+                                ) { item in
+                                    Button {
+                                        detailItem = item
+                                    } label: {
+                                        SearchResultThumbnail(item: item)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
                 VStack(spacing: DS.space3) {
                     Text("search.try_title")
                         .font(.footnote.weight(.semibold))
@@ -273,9 +296,20 @@ struct SearchView: View {
                     }
                 }
             }
+            Section {
+                HStack(alignment: .top, spacing: DS.space3) {
+                    Image(systemName: "eye.slash")
+                        .foregroundStyle(DS.accent)
+                    Text("search.hint")
+                        .font(.footnote)
+                        .foregroundStyle(DS.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 96, for: .scrollContent)
     }
 
     private func resultRow(_ item: ScreenshotItem) -> some View {

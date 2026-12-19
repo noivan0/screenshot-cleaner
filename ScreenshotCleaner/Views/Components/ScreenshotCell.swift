@@ -58,7 +58,9 @@ struct ScreenshotCell: View {
                         .foregroundStyle(DS.ink)
                         .lineLimit(1)
                 }
-                Text(item.shortDateString)
+                Text(item.creationDate?.formatted(
+                    .dateTime.month(.abbreviated).day()
+                ) ?? "")
                     .font(.caption)
                     .foregroundStyle(DS.secondary)
                     .lineLimit(1)

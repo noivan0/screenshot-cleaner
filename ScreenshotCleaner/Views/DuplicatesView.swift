@@ -243,6 +243,7 @@ struct DuplicatesView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
+            .contentMargins(.bottom, 96, for: .scrollContent)
         }
     }
 
@@ -313,7 +314,7 @@ struct DuplicatesView: View {
             VStack(spacing: DS.space2) {
                 ZStack(alignment: .topTrailing) {
                     AssetThumbnail(candidate: item)
-                        .frame(width: 84, height: 112)
+                        .frame(width: 72, height: 96)
                         .clipped()
                         .clipShape(RoundedRectangle(cornerRadius: DS.radiusThumb))
                         .overlay(
@@ -353,7 +354,7 @@ struct DuplicatesView: View {
                     .monospacedDigit()
                 }
             }
-            .frame(width: 92)
+            .frame(width: 80)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(isKeeper

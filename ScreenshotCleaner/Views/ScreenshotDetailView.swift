@@ -25,12 +25,14 @@ struct ScreenshotDetailView: View {
                         if let fullImage {
                             Image(uiImage: fullImage)
                                 .resizable()
-                                .aspectRatio(contentMode: .fit)
+                                .scaledToFill()
                         } else {
                             ProgressView()
                                 .frame(height: 300)
                         }
                     }
+                    .frame(maxHeight: 560)
+                    .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
                     .overlay(
                         RoundedRectangle(cornerRadius: DS.radiusCard)

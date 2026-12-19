@@ -47,11 +47,13 @@ struct ReviewView: View {
                         if let currentImage {
                             Image(uiImage: currentImage)
                                 .resizable()
-                                .aspectRatio(contentMode: .fit)
+                                .scaledToFill()
                         } else {
                             ProgressView()
                         }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
                     .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
                     .overlay(
                         RoundedRectangle(cornerRadius: DS.radiusCard)

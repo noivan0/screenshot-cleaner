@@ -259,7 +259,7 @@ struct LibraryView: View {
                     }
                 }
                 .padding(.horizontal, DS.space4)
-                .padding(.bottom, DS.space6)
+                .padding(.bottom, 96)
             }
         }
     }

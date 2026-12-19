@@ -18,7 +18,7 @@ struct PaywallView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: DS.space6) {
+                VStack(alignment: .leading, spacing: DS.space4) {
                     header
                     benefits
                     plans
@@ -66,7 +66,7 @@ struct PaywallView: View {
             Image(systemName: "square.stack.3d.up.fill")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(DS.accent)
-                .frame(width: 56, height: 56)
+                .frame(width: 48, height: 48)
                 .background(DS.accentTint)
                 .clipShape(RoundedRectangle(cornerRadius: DS.radiusCard))
             Text("paywall.title")
@@ -109,7 +109,7 @@ struct PaywallView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, DS.space3)
+        .padding(.vertical, 10)
     }
 
     // MARK: - 플랜

@@ -2546,6 +2546,28 @@
         }
       }
     },
+    "search.recent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent screenshots"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "최근 스크린샷"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近のスクリーンショット"
+          }
+        }
+      }
+    },
     "search.results_format": {
       "localizations": {
         "en": {

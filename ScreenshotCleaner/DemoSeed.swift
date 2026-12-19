@@ -300,6 +300,15 @@ enum DemoSeed {
 
     private static let canvas = CGSize(width: 860, height: 1864) // 430×932 @2x
 
+    /// 캔버스가 이미 픽셀 단위라 렌더 배율은 1로 고정한다(기본 @3x면
+    /// 2580×5592로 부풀어 시드 렌더가 캡처 시간 안에 끝나지 않는다).
+    private static var renderFormat: UIGraphicsImageRendererFormat {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return format
+    }
+
     private static func loadPhoto(_ name: String) -> UIImage? {
         guard let url = Bundle.main.url(
             forResource: name, withExtension: "jpg", subdirectory: "DemoSeed"
@@ -334,7 +343,7 @@ enum DemoSeed {
     }
 
     private static func renderPlain(photoName: String) -> UIImage {
-        let renderer = UIGraphicsImageRenderer(size: canvas)
+        let renderer = UIGraphicsImageRenderer(size: canvas, format: Self.renderFormat)
         return renderer.image { _ in
             drawPhoto(photoName, in: CGRect(origin: .zero, size: canvas))
         }
@@ -342,7 +351,7 @@ enum DemoSeed {
 
     private static func renderVariant(photoName: String, step: Int) -> UIImage {
         let size = CGSize(width: 720, height: 960)
-        let renderer = UIGraphicsImageRenderer(size: size)
+        let renderer = UIGraphicsImageRenderer(size: size, format: Self.renderFormat)
         return renderer.image { _ in
             drawPhoto(
                 photoName,
@@ -359,7 +368,7 @@ enum DemoSeed {
     }
 
     private static func renderScreenshot(photoName: String, chrome: Chrome) -> UIImage {
-        let renderer = UIGraphicsImageRenderer(size: canvas)
+        let renderer = UIGraphicsImageRenderer(size: canvas, format: Self.renderFormat)
         return renderer.image { _ in
             let full = CGRect(origin: .zero, size: canvas)
             switch chrome {
