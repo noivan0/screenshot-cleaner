@@ -120,8 +120,8 @@ check("pbxproj: knownRegions en/ko/ja, no Base",
       and not re.search(r"^\s+Base,$", pbx, re.M))
 for loc in ("en", "ko", "ja"):
     strings_file = SRC / f"Resources/{loc}.lproj/InfoPlist.strings"
-    check(f"{loc}.lproj/InfoPlist.strings display name Sift",
-          strings_file.exists() and '"CFBundleDisplayName" = "Sift"' in strings_file.read_text())
+    check(f"{loc}.lproj/InfoPlist.strings display name Sievly",
+          strings_file.exists() and '"CFBundleDisplayName" = "Sievly"' in strings_file.read_text())
 # sources phase completeness
 swift_on_disk = {str(p.relative_to(SRC)) for p in SRC.rglob("*.swift")}
 sources_phase = pbx.split("/* Begin PBXSourcesBuildPhase section */")[1].split("/* End PBXSourcesBuildPhase section */")[0]
@@ -201,16 +201,16 @@ for bad in ("import Firebase", "import GoogleMobileAds", "import AdSupport",
     check(f"no forbidden symbol: {bad}", bad not in swift_all)
 for good in ("import Photos", "import Vision", "import StoreKit", ".photoScreenshot",
              "VNRecognizeTextRequest", "Product.products(for:",
-             "com.kimdoosi.sift.pro.lifetime", "com.kimdoosi.sift.pro.yearly",
+             "com.kimdoosi.sievly.pro.lifetime", "com.kimdoosi.sievly.pro.yearly",
              "revocationDate", "freeDeletionsPerMonth = 50",
-             "https://kimdoosi.com/sift/privacy", "https://kimdoosi.com/sift/terms",
+             "https://kimdoosi.com/sievly/privacy", "https://kimdoosi.com/sievly/terms",
              "openSettingsURLString", "purgeCache"):
     check(f"expected API present: {good}", good in swift_all)
 
 https_urls = set(re.findall(r"https://[^\"\s]+", swift_all))
-check("only sift legal https URLs in Swift",
-      https_urls <= {"https://kimdoosi.com/sift/privacy",
-                     "https://kimdoosi.com/sift/terms"}, str(https_urls))
+check("only sievly legal https URLs in Swift",
+      https_urls <= {"https://kimdoosi.com/sievly/privacy",
+                     "https://kimdoosi.com/sievly/terms"}, str(https_urls))
 # thumbnail continuation: degraded guard + size in cache key
 check("thumbnail: degraded ignored + once-resume + size cache key",
       "PHImageResultIsDegradedKey" in swift_all and "OnceResume" in swift_all
