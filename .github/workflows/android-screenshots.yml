@@ -46,9 +46,7 @@ jobs:
             adb shell mkdir -p /sdcard/Pictures/Screenshots
             for f in DemoSeedAssets/*.jpg; do adb push "$f" /sdcard/Pictures/Screenshots/; done
             adb shell cmd content call --uri content://media --method scan_volume --arg external_primary || true
-            for f in DemoSeedAssets/*.jpg; do
-              adb shell cmd content call --uri content://media/external/file --method scan_file --arg "/sdcard/Pictures/Screenshots/$(basename $f)" || true
-            done
+            for f in DemoSeedAssets/*.jpg; do adb shell cmd content call --uri content://media/external/file --method scan_file --arg "/sdcard/Pictures/Screenshots/$(basename $f)" || true; done
             sleep 8
             adb shell content query --uri content://media/external/images/media --projection _id:_display_name:relative_path | head -30
             adb shell pm grant com.kimdoosi.sievly android.permission.READ_MEDIA_IMAGES || true
