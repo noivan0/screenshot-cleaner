@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 금고·색인은 백업하지 않는다. 기기 안에서만 산다. -->
+<full-backup-content>
+    <exclude domain="file" path="vault/" />
+    <exclude domain="file" path="ocr_index.json" />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>
