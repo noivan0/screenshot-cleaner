@@ -22,3 +22,11 @@
 
 캡처 후 육안 검수(게이트 G6): 글자 깨짐·빈 화면·권한 다이얼로그 잔재 확인,
 결함 있으면 시드/대기 시간을 고쳐 재캡처한다.
+
+## 캡처 결과 (2026-12-22)
+
+- 실행: Android Screenshots run 51063710165 (Pixel 7, API 35, 1080×2400)
+- 산출: `screenshots/01-library.png`(16장 그리드) `02-search.png`(OCR 색인 진행)
+  `03-clean.png` `04-vault.png`(잠금 화면) — 육안 검수 완료, 결함 0
+- 시드 요령: MediaStore insert(is_pending=0)를 먼저 하고 파일을 push해야
+  타 앱에 보인다. scan_file로 만들면 is_pending=1이라 보이지 않는다.
