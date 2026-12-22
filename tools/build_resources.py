@@ -159,6 +159,16 @@ def write_json(path, obj):
 
 
 def main():
+    # SUPERSEDED (2026-12-22): resources are now hand-maintained canonical files
+    # (174 keys en/ko/ja, Sievly display name, Face ID strings, PrivacyInfo
+    # UserDefaults CA92.1). This generator still holds the pre-Sievly en/ko-only
+    # string table; running it would wipe ja, the vault/Face ID strings, and
+    # the required-reason API declaration. Refuse instead of destroying data.
+    raise SystemExit(
+        "build_resources.py is superseded: edit Localizable.xcstrings / "
+        "Info.plist / PrivacyInfo.xcprivacy directly, then run "
+        "tools/validate_app1.py"
+    )
     # 1. Localizable.xcstrings
     write_json(BASE / "Localizable.xcstrings", build_xcstrings())
 
