@@ -151,10 +151,14 @@ object PureLogic {
         candidates.filter { it.id != keeperId }.sumOf { max(0L, it.byteSize) }
 
     // 검색 매칭·스니펫 (대소문자·다이어크리틱 무시, 공백 토큰 AND)
+    // NFD는 한글 음절도 자모로 분해하므로, 결합 문자 제거 후 NFC로 재조합해야
+    // 원본과 인덱스가 어긋나지 않는다(스니펫 위치 계산 전제).
     private fun fold(s: String): String =
-        Normalizer.normalize(s, Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-            .lowercase(Locale.ROOT)
+        Normalizer.normalize(
+            Normalizer.normalize(s, Normalizer.Form.NFD)
+                .replace(Regex("\\p{Mn}+"), ""),
+            Normalizer.Form.NFC,
+        ).lowercase(Locale.ROOT)
 
     fun matches(text: String, query: String): Boolean {
         val tokens = query.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
