@@ -17,12 +17,9 @@ import kotlinx.coroutines.withContext
  */
 class MediaStoreRepository(private val context: Context) {
 
-    private val collection: Uri =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-        } else {
-            MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-        }
+    // EXTERNAL_CONTENT_URI(=external_primary)를 쓴다. 합성 볼륨(VOLUME_EXTERNAL)은
+    // 일부 에뮬레이터에서 조회가 비어 실측으로 교체했다.
+    private val collection: Uri = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
 
     suspend fun loadScreenshots(): List<PhotoItem> = withContext(Dispatchers.IO) {
         query(selection = screenshotSelection(), args = screenshotArgs())
