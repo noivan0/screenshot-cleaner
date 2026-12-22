@@ -47,10 +47,14 @@ jobs:
             for f in DemoSeedAssets/*.jpg; do adb push "$f" /sdcard/Pictures/Screenshots/; done
             for f in DemoSeedAssets/*.jpg; do adb shell cmd content call --uri content://media/external/file --method scan_file --arg "/sdcard/Pictures/Screenshots/$(basename $f)" || true; done
             sleep 8
-            adb shell content query --uri content://media/external/images/media --projection _id:_display_name:relative_path | head -30
+            adb shell content query --uri content://media/external/images/media --projection _id:_display_name:relative_path:is_pending:is_trashed:owner_package_name | head -30
             adb shell pm grant com.kimdoosi.sievly android.permission.READ_MEDIA_IMAGES || true
             adb shell am start -n com.kimdoosi.sievly/.MainActivity
-            sleep 8
+            sleep 10
+            adb shell input tap 540 1365
+            sleep 3
+            adb shell dumpsys package com.kimdoosi.sievly | grep -A2 READ_MEDIA || true
+            adb logcat -d | grep -iE "sievly|AndroidRuntime" | tail -20 || true
             mkdir -p screenshots-out
             adb exec-out screencap -p > screenshots-out/01-library.png
             adb shell input tap 405 2250
