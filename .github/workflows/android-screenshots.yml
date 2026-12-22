@@ -46,6 +46,7 @@ jobs:
           done
           sleep 5
           adb shell content query --uri content://media/external/images/media --projection _id:_display_name:relative_path:is_pending | head -20
+          adb shell settings put global hide_error_dialogs 1 || true
           adb shell pm grant com.kimdoosi.sievly android.permission.READ_MEDIA_IMAGES || true
           adb shell am start -n com.kimdoosi.sievly/.MainActivity
           sleep 10
@@ -53,13 +54,13 @@ jobs:
           sleep 3
           mkdir -p screenshots-out
           adb exec-out screencap -p > screenshots-out/01-library.png
-          adb shell input tap 405 2250
+          adb shell input tap 300 1365; sleep 2; adb shell input tap 405 2250
           sleep 4
           adb exec-out screencap -p > screenshots-out/02-search.png
-          adb shell input tap 675 2250
+          adb shell input tap 300 1365; sleep 2; adb shell input tap 675 2250
           sleep 4
           adb exec-out screencap -p > screenshots-out/03-clean.png
-          adb shell input tap 945 2250
+          adb shell input tap 300 1365; sleep 2; adb shell input tap 945 2250
           sleep 4
           adb exec-out screencap -p > screenshots-out/04-vault.png
           ls -lh screenshots-out/
