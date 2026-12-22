@@ -70,3 +70,51 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             test
+
+
+  unsigned-ipa:
+    name: Unsigned IPA (free sideload test)
+    needs: build
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for iOS device (no signing)
+        run: |
+          xcodebuild \
+            -project ScreenshotCleaner.xcodeproj \
+            -scheme ScreenshotCleaner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedDataIPA \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH=$(find build/DerivedDataIPA/Build/Products -maxdepth 2 -name "*.app" -path "*Release-iphoneos*" | head -n 1)
+          echo "app: $APP_PATH"
+          test -n "$APP_PATH"
+          rm -rf build/Payload build/Sievly-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          rm -rf build/Payload/*.app/_CodeSignature
+          rm -f build/Payload/*.app/embedded.mobileprovision
+          (cd build && zip -qry Sievly-unsigned.ipa Payload)
+          ls -lh build/Sievly-unsigned.ipa
+          shasum -a 256 build/Sievly-unsigned.ipa
+          unzip -l build/Sievly-unsigned.ipa | head -n 30
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sievly-unsigned-ipa
+          path: build/Sievly-unsigned.ipa
+          retention-days: 30
+          if-no-files-found: error
