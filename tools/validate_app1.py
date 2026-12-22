@@ -75,6 +75,20 @@ check("DemoSeedAssets present (capture-only, not in bundle)",
 check("DemoSeedAssets not referenced by pbxproj",
       "DemoSeedAssets" not in (APP / "ScreenshotCleaner.xcodeproj/project.pbxproj").read_text())
 
+check("Info.plist version/build are build-setting vars (CI run-number injection)",
+      info_plist.get("CFBundleShortVersionString") == "$(MARKETING_VERSION)"
+      and info_plist.get("CFBundleVersion") == "$(CURRENT_PROJECT_VERSION)",
+      f"{info_plist.get('CFBundleShortVersionString')}/{info_plist.get('CFBundleVersion')}")
+readme = (APP / "README.md").read_text()
+check("README: sievly product IDs, no stale screenshotcleaner.pro / OCR-20 model",
+      "com.kimdoosi.sievly.pro.lifetime" in readme
+      and "com.kimdoosi.sievly.pro.yearly" in readme
+      and "screenshotcleaner.pro" not in readme
+      and "월 20회" not in readme)
+check("build_resources.py superseded-guard present (cannot wipe ja/resources)",
+      "SUPERSEDED" in (APP / "tools/build_resources.py").read_text()
+      and "raise SystemExit" in (APP / "tools/build_resources.py").read_text())
+
 privacy = plistlib.load(open(SRC / "Resources/PrivacyInfo.xcprivacy", "rb"))
 check("privacy: no collected data types",
       privacy["NSPrivacyCollectedDataTypes"] == [] and privacy["NSPrivacyTracking"] is False)
