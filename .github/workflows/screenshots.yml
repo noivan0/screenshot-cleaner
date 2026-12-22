@@ -88,7 +88,7 @@ jobs:
             --wifiBars 3 \
             --cellularMode active \
             --cellularBars 4 \
-            --batteryState charged \
+            --batteryState discharging \
             --batteryLevel 100
           APP=$(find build/DerivedData/Build/Products -name 'ScreenshotCleaner.app' -path '*iphonesimulator*' | head -1)
           echo "App: $APP"
