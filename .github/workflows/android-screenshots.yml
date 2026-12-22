@@ -42,11 +42,9 @@ jobs:
           adb shell mkdir -p /sdcard/Pictures/Screenshots
           for f in DemoSeedAssets/*.jpg; do adb push "$f" /sdcard/Pictures/Screenshots/; done
           for f in DemoSeedAssets/*.jpg; do
-            adb shell cmd content call --uri content://media/external/file --method scan_file --arg "/sdcard/Pictures/Screenshots/$(basename "$f")" || true
+            adb shell content insert --uri content://media/external/images/media --bind _display_name:s:"$(basename "$f")" --bind relative_path:s:Pictures/Screenshots/ --bind mime_type:s:image/jpeg --bind is_pending:i:0 || true
           done
           sleep 5
-          adb shell content update --uri content://media/external/images/media --bind is_pending:i:0 --where "is_pending=1" || true
-          adb shell content update --uri content://media/external/images/media --bind is_pending:i:0 || true
           adb shell content query --uri content://media/external/images/media --projection _id:_display_name:relative_path:is_pending | head -20
           adb shell pm grant com.kimdoosi.sievly android.permission.READ_MEDIA_IMAGES || true
           adb shell am start -n com.kimdoosi.sievly/.MainActivity
