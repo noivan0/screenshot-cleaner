@@ -18,8 +18,23 @@ android {
         resourceConfigurations += listOf("en", "ko")
     }
 
+    signingConfigs {
+        // 릴리스 서명은 환경변수로만 주입한다. 키스토어·비밀번호는 레포에 없다.
+        create("release") {
+            val ksPath = System.getenv("SIEVLY_KEYSTORE_PATH")
+            if (ksPath != null) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("SIEVLY_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("SIEVLY_KEY_ALIAS") ?: "sievly"
+                keyPassword = System.getenv("SIEVLY_KEY_PASSWORD")
+                    ?: System.getenv("SIEVLY_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -59,6 +74,8 @@ dependencies {
     // 한국어 인식기는 라틴 문자도 함께 읽는다.
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Samsung IAP — 갤럭시 스토어 결제. Maven Central 공식 배포.
+    implementation("com.samsung.developer:iap:6.6.0")
 
     testImplementation("junit:junit:4.13.2")
 }
