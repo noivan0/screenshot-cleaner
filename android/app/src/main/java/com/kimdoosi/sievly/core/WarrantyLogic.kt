@@ -39,7 +39,7 @@ object WarrantyLogic {
     private val usDate = Regex("""(\d{1,2})/(\d{1,2})/(\d{4})""")
     private val money = Regex("""([$€£¥₩])\s?([\d,]+\.\d{2}|[\d,]+)""")
     private val totalLine = Regex(
-        """(?i)(total|amount|합계|총액)[^\d$€£¥₩]*([$€£¥₩])?\s?([\d,]+\.\d{2}|[\d,]+)""",
+        """(?i)(?<![A-Za-z])(total|amount|합계|총액)[^\d$€£¥₩]*([$€£¥₩])?\s?([\d,]+\.\d{2}|[\d,]+)""",
     )
     private val warrantyYears = Regex("""(?i)(\d+)\s*(?:-\s*)?year[s]?\s+(?:limited\s+)?warranty""")
     private val warrantyMonths = Regex("""(?i)(\d+)\s*month[s]?\s+(?:limited\s+)?warranty""")
