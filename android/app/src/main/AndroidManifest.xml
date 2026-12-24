@@ -2,19 +2,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 사진 접근만 요청한다. INTERNET 권한이 없다 — 데이터 수집 0의 구조적 증거. -->
+    <!-- 사진 접근 + 갤럭시 스토어 결제(Samsung IAP) 통신만 요청한다.
+         사진·OCR 데이터는 어떤 경로로도 전송하지 않는다. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- ML Kit 등이 끌어오는 네트워크 권한을 명시적으로 제거한다. -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.ACCESS_NETWORK_STATE"
-        tools:node="remove" />
+    <!-- Samsung IAP 결제 통신 전용. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="com.samsung.android.iap.permission.BILLING" />
 
     <application
         android:allowBackup="false"
