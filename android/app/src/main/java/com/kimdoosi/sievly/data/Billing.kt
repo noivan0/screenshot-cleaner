@@ -268,7 +268,7 @@ class OneStoreBillingRepository(context: Context) : BillingRepository {
         callback?.invoke(
             when {
                 result.isSuccess && owned.isNotEmpty() -> PurchaseResult.Success
-                result.responseCode == ResponseCode.USER_CANCELED ->
+                result.responseCode == RESPONSE_USER_CANCELED ->
                     PurchaseResult.Cancelled
                 result.responseCode == ResponseCode.RESULT_ITEM_ALREADY_OWNED -> {
                     setPro(true)
@@ -398,7 +398,7 @@ class OneStoreBillingRepository(context: Context) : BillingRepository {
                 if (cont.isActive) {
                     cont.resume(
                         when (launched.responseCode) {
-                            ResponseCode.USER_CANCELED -> PurchaseResult.Cancelled
+                            RESPONSE_USER_CANCELED -> PurchaseResult.Cancelled
                             ResponseCode.RESULT_ITEM_ALREADY_OWNED -> {
                                 setPro(true)
                                 PurchaseResult.Success
@@ -459,5 +459,8 @@ class OneStoreBillingRepository(context: Context) : BillingRepository {
 
     private companion object {
         const val CONNECT_TIMEOUT_MS = 10_000L
+
+        // 공식 레퍼런스의 USER_CANCELED(값 1). SDK 21.04.00 상수로는 노출되지 않는다.
+        const val RESPONSE_USER_CANCELED = 1
     }
 }
