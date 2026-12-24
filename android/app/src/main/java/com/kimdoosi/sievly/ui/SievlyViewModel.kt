@@ -11,7 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.kimdoosi.sievly.core.PureLogic
 import com.kimdoosi.sievly.data.BillingRepository
 import com.kimdoosi.sievly.data.DuplicateEngine
-import com.kimdoosi.sievly.data.GalaxyBillingPendingRepository
+import com.kimdoosi.sievly.data.SamsungBillingRepository
 import com.kimdoosi.sievly.data.MediaStoreRepository
 import com.kimdoosi.sievly.data.OcrIndex
 import com.kimdoosi.sievly.data.OcrService
@@ -32,9 +32,9 @@ class SievlyViewModel(app: Application) : AndroidViewModel(app) {
     private val duplicates = DuplicateEngine(media)
     private val usage = UsageLimits(app)
     val vault = VaultService(app)
-    private val billing: BillingRepository = GalaxyBillingPendingRepository()
+    private val billing: BillingRepository = SamsungBillingRepository(app)
 
-    val isPro: Boolean get() = billing.isPro
+    var isPro by mutableStateOf(billing.isPro); private set
 
     var screenshots by mutableStateOf<List<PhotoItem>>(emptyList()); private set
     var loadingLibrary by mutableStateOf(false); private set
@@ -62,6 +62,7 @@ class SievlyViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         vaultEntries = vault.entries()
+        viewModelScope.launch { isPro = billing.refreshEntitlement() }
     }
 
     fun refreshLibrary() {
@@ -207,6 +208,8 @@ class SievlyViewModel(app: Application) : AndroidViewModel(app) {
         refreshVault()
     }
 
-    suspend fun purchase(productId: String): PurchaseResult = billing.purchase(productId)
-    suspend fun restore(): PurchaseResult = billing.restore()
+    suspend fun purchase(productId: String): PurchaseResult =
+        billing.purchase(productId).also { isPro = billing.isPro }
+    suspend fun restore(): PurchaseResult =
+        billing.restore().also { isPro = billing.isPro }
 }
