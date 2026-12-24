@@ -2,16 +2,27 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 사진 접근 + 갤럭시 스토어 결제(Samsung IAP) 통신만 요청한다.
+    <!-- 사진 접근 + 스토어 결제(갤럭시/원스토어 IAP) 통신만 요청한다.
          사진·OCR 데이터는 어떤 경로로도 전송하지 않는다. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <!-- Samsung IAP 결제 통신 전용. -->
+    <!-- 스토어 IAP 결제 통신 전용. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="com.samsung.android.iap.permission.BILLING" />
+
+    <!-- 원스토어 IAP: 선언하지 않으면 SDK가 원스토어 서비스를 찾지 못한다. -->
+    <queries>
+        <intent>
+            <action android:name="com.onestore.ipc.iap.IapService.ACTION" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="onestore" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="false"

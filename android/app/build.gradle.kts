@@ -14,8 +14,15 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
-        // 갤럭시 스토어: en/ko만 포함해 APK를 가볍게 유지한다.
+        // en/ko만 포함해 APK를 가볍게 유지한다.
         resourceConfigurations += listOf("en", "ko")
+        // 원스토어 라이선스 키(공개키)는 콘솔 등록 후 발급된다. 레포에 넣지 않고
+        // 빌드 환경변수로 주입한다. 비어 있으면 서명 검증 없이 동작한다.
+        buildConfigField(
+            "String",
+            "ONESTORE_LICENSE_KEY",
+            "\"" + (System.getenv("SIEVLY_ONESTORE_LICENSE_KEY") ?: "") + "\"",
+        )
     }
 
     signingConfigs {
@@ -76,6 +83,8 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Samsung IAP — 갤럭시 스토어 결제. Maven Central 공식 배포.
     implementation("com.samsung.developer:iap:6.6.0")
+    // 원스토어 IAP SDK v21 — 원스토어 결제. 공식 배포본.
+    implementation("com.onestorecorp.sdk:sdk-iap:21.04.00")
 
     testImplementation("junit:junit:4.13.2")
 }

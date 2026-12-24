@@ -11,7 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.kimdoosi.sievly.core.PureLogic
 import com.kimdoosi.sievly.data.BillingRepository
 import com.kimdoosi.sievly.data.DuplicateEngine
-import com.kimdoosi.sievly.data.SamsungBillingRepository
+import com.kimdoosi.sievly.data.createBillingRepository
 import com.kimdoosi.sievly.data.MediaStoreRepository
 import com.kimdoosi.sievly.data.OcrIndex
 import com.kimdoosi.sievly.data.OcrService
@@ -32,7 +32,7 @@ class SievlyViewModel(app: Application) : AndroidViewModel(app) {
     private val duplicates = DuplicateEngine(media)
     private val usage = UsageLimits(app)
     val vault = VaultService(app)
-    private val billing: BillingRepository = SamsungBillingRepository(app)
+    private val billing: BillingRepository = createBillingRepository(app)
 
     var isPro by mutableStateOf(billing.isPro); private set
 
@@ -208,8 +208,8 @@ class SievlyViewModel(app: Application) : AndroidViewModel(app) {
         refreshVault()
     }
 
-    suspend fun purchase(productId: String): PurchaseResult =
-        billing.purchase(productId).also { isPro = billing.isPro }
-    suspend fun restore(): PurchaseResult =
-        billing.restore().also { isPro = billing.isPro }
+    suspend fun purchase(productId: String, activity: android.app.Activity?): PurchaseResult =
+        billing.purchase(productId, activity).also { isPro = billing.isPro }
+    suspend fun restore(activity: android.app.Activity?): PurchaseResult =
+        billing.restore(activity).also { isPro = billing.isPro }
 }

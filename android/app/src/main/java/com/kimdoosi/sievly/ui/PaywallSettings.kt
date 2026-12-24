@@ -39,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -52,14 +53,15 @@ import kotlinx.coroutines.launch
 
 /**
  * 페이월. 플랜 카드 선택형(라디오 링), CTA 하단 고정, 닫기 즉시 표시.
- * 갤럭시 IAP 연동 전이라 CTA는 정직한 안내만 띄운다 — 결제가 일어난 것처럼
- * 보이게 하지 않는다.
+ * 결제는 설치 스토어(갤럭시/원스토어) IAP로 진행되고, 닿지 못하면
+ * 정직한 안내만 띄운다 — 결제가 일어난 것처럼 보이게 하지 않는다.
  */
 @Composable
 fun PaywallScreen(vm: SievlyViewModel, onClose: () -> Unit) {
     var selected by remember { mutableStateOf(Products.LIFETIME) }
     var showPending by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val activity = LocalContext.current as? android.app.Activity
 
     Column(
         Modifier
@@ -146,7 +148,7 @@ fun PaywallScreen(vm: SievlyViewModel, onClose: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     scope.launch {
-                        when (vm.purchase(selected)) {
+                        when (vm.purchase(selected, activity)) {
                             is PurchaseResult.StoreNotAvailableYet -> showPending = true
                             else -> Unit
                         }
@@ -156,7 +158,7 @@ fun PaywallScreen(vm: SievlyViewModel, onClose: () -> Unit) {
             TextButton(
                 onClick = {
                     scope.launch {
-                        when (vm.restore()) {
+                        when (vm.restore(activity)) {
                             is PurchaseResult.StoreNotAvailableYet -> showPending = true
                             else -> Unit
                         }
