@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -63,6 +64,7 @@ import com.kimdoosi.sievly.ui.SettingsScreen
 import com.kimdoosi.sievly.ui.SievlyTheme
 import com.kimdoosi.sievly.ui.SievlyViewModel
 import com.kimdoosi.sievly.ui.VaultScreen
+import com.kimdoosi.sievly.ui.WarrantyScreen
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
@@ -95,6 +97,7 @@ private enum class Tab(val labelRes: Int, val icon: ImageVector) {
     SEARCH(R.string.tab_search, Icons.Filled.Search),
     CLEAN(R.string.tab_clean, Icons.Filled.CleaningServices),
     VAULT(R.string.tab_vault, Icons.Filled.Lock),
+    WARRANTY(R.string.tab_warranty, Icons.Filled.VerifiedUser),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -324,6 +327,9 @@ fun SievlyApp(vm: SievlyViewModel = viewModel()) {
                     Tab.VAULT -> VaultScreen(
                         vm = vm,
                         onUnlock = ::unlockVault,
+                        onShowPaywall = { showPaywall = true },
+                    )
+                    Tab.WARRANTY -> WarrantyScreen(
                         onShowPaywall = { showPaywall = true },
                     )
                 }

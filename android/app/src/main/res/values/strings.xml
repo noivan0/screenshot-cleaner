@@ -136,4 +136,22 @@
     <string name="settings_version">Version %1$s</string>
     <string name="settings_reindex">Re-read all screenshot text</string>
     <string name="settings_reindex_body">Clears the on-device text index and reads every screenshot again.</string>
+
+    <string name="tab_warranty">Warranty</string>
+    <string name="warranty_title">Warranties</string>
+    <string name="warranty_subtitle">Never miss a warranty deadline again.</string>
+    <string name="warranty_summary">%1$d items protected</string>
+    <string name="warranty_summary_soon">%1$d items protected · %2$d expiring within 30 days</string>
+    <string name="warranty_empty_title">No warranties yet</string>
+    <string name="warranty_empty_body">Add a purchase and Sievly counts down to its warranty deadline — on this phone only.</string>
+    <string name="warranty_add">Add warranty</string>
+    <string name="warranty_add_title">Add a warranty</string>
+    <string name="warranty_product">Product name</string>
+    <string name="warranty_paste_receipt">Paste receipt text (optional)</string>
+    <string name="warranty_parsed">Read from receipt: %1$s · %2$s · %3$d-month warranty</string>
+    <string name="warranty_save">Save</string>
+    <string name="warranty_export">Export CSV</string>
+    <string name="warranty_until">Covered until %1$s</string>
+    <string name="warranty_days_left">%1$d days left</string>
+    <string name="warranty_expired">Expired</string>
 </resources>

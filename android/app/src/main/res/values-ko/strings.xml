@@ -136,4 +136,22 @@
     <string name="settings_version">버전 %1$s</string>
     <string name="settings_reindex">스크린샷 글자 다시 읽기</string>
     <string name="settings_reindex_body">기기 안 글자 색인을 지우고 모든 스크린샷을 다시 읽어요.</string>
+
+    <string name="tab_warranty">보증</string>
+    <string name="warranty_title">보증 금고</string>
+    <string name="warranty_subtitle">보증 만료를 다시는 놓치지 마세요.</string>
+    <string name="warranty_summary">%1$d개 보호 중</string>
+    <string name="warranty_summary_soon">%1$d개 보호 중 · 30일 내 만료 %2$d개</string>
+    <string name="warranty_empty_title">아직 보증이 없어요</string>
+    <string name="warranty_empty_body">구매한 물건을 추가하면 보증 만료까지 남은 날을 세어드려요. 이 폰 안에서만 처리돼요.</string>
+    <string name="warranty_add">보증 추가</string>
+    <string name="warranty_add_title">보증 추가</string>
+    <string name="warranty_product">제품명</string>
+    <string name="warranty_paste_receipt">영수증 텍스트 붙여넣기 (선택)</string>
+    <string name="warranty_parsed">영수증에서 읽음: %1$s · %2$s · 보증 %3$d개월</string>
+    <string name="warranty_save">저장</string>
+    <string name="warranty_export">CSV 내보내기</string>
+    <string name="warranty_until">%1$s까지 보장</string>
+    <string name="warranty_days_left">%1$d일 남음</string>
+    <string name="warranty_expired">만료됨</string>
 </resources>

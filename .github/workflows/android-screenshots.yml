@@ -53,15 +53,18 @@ jobs:
           sleep 3
           mkdir -p screenshots-out
           adb exec-out screencap -p > screenshots-out/01-library.png
-          adb shell input tap 405 2250
+          adb shell input tap 324 2250
           sleep 4
           adb exec-out screencap -p > screenshots-out/02-search.png
-          adb shell input tap 675 2250
+          adb shell input tap 540 2250
           sleep 4
           adb exec-out screencap -p > screenshots-out/03-clean.png
-          adb shell input tap 945 2250
+          adb shell input tap 756 2250
           sleep 4
           adb exec-out screencap -p > screenshots-out/04-vault.png
+          adb shell input tap 972 2250
+          sleep 4
+          adb exec-out screencap -p > screenshots-out/05-warranty.png
           ls -lh screenshots-out/
           EOS
           chmod +x seed.sh
